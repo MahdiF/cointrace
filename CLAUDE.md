@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Cointrace is a static cryptocurrency price tracker website. No build system, no frameworks - just vanilla HTML, CSS, and JavaScript.
 
-**Live site:** https://cointrace.co
+**Live site:** https://cointrace.cloco.bz (since 2026-12-26; cointrace.co 301s here until its registration lapses on 2027-01-01)
 
 ## Development
 
@@ -26,19 +26,17 @@ index.html      - Entry point with Google Analytics integration
 
 ### Data Flow
 
-1. `fetchData()` calls CoinCap API v2 (`https://api.coincap.io/v2/assets`)
-2. `loadCoins()` iterates through response data
-3. `addCurrency()` creates a card element for each cryptocurrency
-4. Cards display rank, symbol, name, price, and 24h change on hover
+1. `init()` sets the theme, loads favorites, then calls `fetchData()`
+2. `fetchData()` shows cached coins first, then calls CoinGecko (`/api/v3/coins/markets`, top 100 by market cap, USD)
+3. `loadCoins()` / `addCurrency()` build one card per coin; `refreshData()` updates them every 60 seconds
+4. A 429 backs off (5 s, doubling to 5 min) and keeps showing cached prices
 
-### Key Functions in habibi.js
+## Deploy
 
-- `fetchData()` - Async API call with error handling
-- `addCurrency(name, symbol, price, rank, change)` - Creates DOM card element
-- `addCommas(num)` - Formats numbers with thousand separators
-- `loadCoins(arr)` - Renders all cryptocurrency cards
+`bash scripts/deploy.sh` ships `index.html`, `js`, `style`, `images` and `favicons` from a clean, pushed `HEAD` to the
+box (static files behind Caddy). `git push` does not deploy.
 
 ## External Services
 
-- **CoinCap API v2** - Cryptocurrency data (no API key required for basic usage)
-- **Google Analytics** - Site analytics (configured in index.html)
+- **CoinGecko API v3** - prices (no key; rate limited)
+- **Google Analytics** - configured in index.html
