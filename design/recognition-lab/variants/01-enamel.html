@@ -1,0 +1,615 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cointrace</title>
+<meta name="theme-color" content="#eae3d6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11'%3E%3Ccircle cx='6.5' cy='6.5' r='4.5' fill='%2378E9FF'/%3E%3Ccircle cx='4.5' cy='4.5' r='4.5' fill='%231f1c18'/%3E%3C/svg%3E">
+<!-- Enamel. The logo is the coin: its real face, poured into a milled rim of its own color.
+     All physicality lives in the rim, the edge and one crisp offset disc. Nothing ever sits on a face. -->
+<script>
+  (function () {
+    var t; try { t = localStorage.getItem("cointrace-lab2-01-theme"); } catch (e) {}
+    if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* color */
+    --cyan: #78e9ff;
+    --ground: #eae3d6;
+    --ink: #1f1c18;
+    --ink-2: #5e564b;
+    --quiet: #857b6d;
+    --up: #0a6643;
+    --disc: #1f1c18;
+    --cast: #cbbfa9;
+    --well: #dcd2c0;
+    --well-wall: #bfb29b;
+    --line: #d3c8b5;
+    --hover: rgb(31 28 24 / .08);
+    --field: #fbf8f2;
+    --field-ink: #1f1c18;
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .7' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .18 0 0 0 .5 -.17'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='.34'/%3E%3C/svg%3E");
+
+    /* type */
+    --sans: "Gabarito", "Avenir Next", "Nunito Sans", "PingFang SC", system-ui, sans-serif;
+    --t-name: 17px;
+    --t-price: 17px;
+    --t-change: 15px;
+    --t-name-l: 20px;
+    --t-price-l: 20px;
+    --t-brand: 25px;
+    --t-input: 17px;
+    --t-time: 16px;
+    --t-open-name: 25px;
+    --t-open-price: 46px;
+    --t-open-change: 19px;
+    --w-name: 650;
+    --w-num: 450;
+
+    /* the coin: every measure hangs off the face diameter */
+    --d: 88px;
+    --d-l: 132px;
+    --w: round(calc(var(--d) * .054), 1px);         /* rim width */
+    --D: calc(var(--d) + 2 * var(--w));             /* outer diameter */
+    --o: calc(var(--d) * .068);                     /* trace offset */
+    --big: min(78vw, 48svh, 420px);
+
+    /* space */
+    --edge: 14px;
+    --row: 30px;
+    --cap-gap: 9px;
+    --hit: 44px;
+    --max: 1328px;
+    --bar: 60px;
+
+    /* motion */
+    --out: cubic-bezier(0.23, 1, 0.32, 1);
+    --travel: cubic-bezier(0.77, 0, 0.175, 1);
+    --press: 160ms;
+    --fast: 180ms;
+    --slow: 280ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --ground: #22211f;
+    --ink: #f5f1ea;
+    --ink-2: #b3aca1;
+    --quiet: #857f76;
+    --up: #7fdcae;
+    --disc: #f5f1ea;
+    --cast: #0e0d0c;
+    --well: #161514;
+    --well-wall: #0a0a09;
+    --line: #35332f;
+    --hover: rgb(245 241 234 / .1);
+    --field: #2f2d2a;
+    --field-ink: #f5f1ea;
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .7' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 -.2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+    color-scheme: dark;
+  }
+  @media (max-width: 374px) { :root { --d: 84px; --d-l: 124px; } }
+  @media (min-width: 700px) {
+    :root { --d: 116px; --d-l: 140px; --edge: 32px; --row: 40px; --cap-gap: 12px; --t-name: 18px; --t-price: 18px; --t-change: 16px; --t-name-l: 20px; --t-price-l: 20px; --bar: 84px; --t-open-name: 28px; --t-open-price: 54px; --t-open-change: 21px; }
+  }
+  @media (min-width: 1160px) {
+    :root { --d: 128px; --d-l: 150px; --edge: 56px; --row: 44px; --t-name: 19px; --t-price: 18px; --t-name-l: 22px; --t-price-l: 21px; }
+  }
+  @media (min-width: 1560px) { :root { --max: 1488px; } }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--grain), var(--ground); background-color: var(--ground); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100svh; overflow-x: clip; color: var(--ink);
+    font: var(--w-num) var(--t-price)/1.25 var(--sans);
+    font-variant-numeric: tabular-nums lining-nums;
+    -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+  }
+  button, input { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; }
+  button { cursor: pointer; touch-action: manipulation; }
+  [hidden] { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ic { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+
+  /* ── Bar ── */
+  .bar {
+    position: sticky; top: -56px; z-index: 5; background: var(--grain), var(--ground);
+    border-bottom: 1px solid transparent; transition: border-color var(--fast) var(--out);
+  }
+  .bar.off { border-color: var(--line); }
+  .bar-in {
+    display: grid; grid-template: "brand tools" 56px "slot slot" 60px / 1fr auto; align-items: center;
+    max-width: calc(var(--max) + 2 * var(--edge)); margin: 0 auto; padding: 0 var(--edge) 4px;
+  }
+  .brand { grid-area: brand; margin: 0; display: flex; align-items: center; gap: 10px; font-size: var(--t-brand); font-weight: 700; line-height: 1; letter-spacing: -.01em; }
+  .brand svg { width: 32px; height: 32px; }
+  .cy { fill: var(--cyan); }
+  .front { fill: var(--disc); }
+  .tools { grid-area: tools; display: flex; align-items: center; margin-right: -11px; }
+  .tools time { color: var(--ink-2); font-size: var(--t-time); margin-right: 8px; }
+  .tool, .star {
+    width: var(--hit); height: var(--hit); border-radius: 50%; display: grid; place-items: center; flex: none;
+    transition: transform var(--press) var(--out), background-color var(--fast) var(--out), opacity var(--fast) var(--out), color var(--fast) var(--out);
+  }
+  .tool:active, .star:active { transform: scale(.97); }
+  [aria-pressed="true"] > .st { fill: var(--cyan); }
+  .moon, :root[data-theme="dark"] .sun { display: none; }
+  :root[data-theme="dark"] .moon { display: block; }
+
+  .slot { grid-area: slot; position: relative; display: flex; align-items: center; height: 46px; border-radius: 23px; background: var(--well); box-shadow: inset 2px 2px 0 var(--well-wall); }
+  .slot > .ic { position: absolute; left: 15px; color: var(--ink-2); pointer-events: none; }
+  .slot input { width: 100%; height: 100%; padding: 0 48px 0 47px; font-size: var(--t-input); font-weight: 500; border-radius: inherit; appearance: none; -webkit-appearance: none; }
+  .slot input::placeholder { color: var(--ink-2); opacity: 1; }
+  .slot input::-webkit-search-cancel-button { display: none; }
+  .slot .tool { position: absolute; right: 1px; }
+  .slot .tool .ic { width: 18px; height: 18px; }
+  @media (min-width: 700px) {
+    .bar { top: 0; }
+    .bar-in { grid-template: "brand slot tools" var(--bar) / 1fr minmax(220px, 320px) 1fr; padding-bottom: 0; }
+    .tools { justify-self: end; }
+  }
+
+  /* ── Tray: six tracks on a phone (2 up, then 3 up); equal columns from there on ── */
+  main { max-width: calc(var(--max) + 2 * var(--edge)); margin: 0 auto; padding: 18px var(--edge) 128px; }
+  .tray { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: var(--row); }
+  .cell { position: relative; grid-column: span 2; }
+  @media (max-width: 699px) {
+    .tray:not(.flat) .cell:nth-child(-n+2) { grid-column: span 3; --d: var(--d-l); --t-name: var(--t-name-l); --t-price: var(--t-price-l); }
+  }
+  @media (min-width: 700px) {
+    main { padding-top: 14px; }
+    .cell { grid-column: auto; }
+    .tray { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  }
+  @media (min-width: 700px) and (max-width: 959px) { .tray:not(.flat) .cell:nth-child(-n+4) { --d: var(--d-l); --t-name: var(--t-name-l); --t-price: var(--t-price-l); } }
+  @media (min-width: 960px) and (max-width: 1159px) {
+    .tray { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    .tray:not(.flat) .cell:nth-child(-n+5) { --d: var(--d-l); --t-name: var(--t-name-l); --t-price: var(--t-price-l); }
+  }
+  @media (min-width: 1160px) and (max-width: 1559px) {
+    .tray { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .tray:not(.flat) .cell:nth-child(-n+6) { --d: var(--d-l); --t-name: var(--t-name-l); --t-price: var(--t-price-l); }
+  }
+  @media (min-width: 1560px) {
+    .tray { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .tray:not(.flat) .cell:nth-child(-n+7) { --d: var(--d-l); --t-name: var(--t-name-l); --t-price: var(--t-price-l); }
+  }
+
+  .cell, .bigk, .void { /* re-derive for this coin's own diameter */
+    --w: round(calc(var(--d) * .054), 1px);
+    --D: calc(var(--d) + 2 * var(--w));
+    --o: calc(var(--d) * .068);
+  }
+  .open { display: block; width: 100%; text-align: center; outline: none; scroll-margin: 130px 0 90px; border-radius: 12px; }
+  .cap { display: block; margin-top: calc(var(--o) + var(--cap-gap)); padding: 0 4px; }
+  .cap > span { display: block; }
+  .nm {
+    font-size: var(--t-name); font-weight: var(--w-name); line-height: 1.12; letter-spacing: -.005em; text-wrap: balance; overflow-wrap: anywhere;
+    display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; padding-bottom: 2px;
+  }
+  .pr { font-size: var(--t-price); line-height: 1.25; white-space: nowrap; }
+  .ch { font-size: var(--t-change); line-height: 1.3; color: var(--ink-2); white-space: nowrap; }
+  .ch svg { display: inline-block; width: .62em; height: .62em; margin-right: .32em; fill: currentColor; vertical-align: .04em; }
+  .up .ch, .ch.up { color: var(--up); font-weight: 550; }
+
+  /* ── The coin ──
+     Four crisp discs: the trace it casts, its edge, its milled rim, its face. Light falls from the top left. */
+  .k { position: relative; display: block; width: var(--D); height: var(--D); margin: 0 auto; border-radius: 50%; --rim: var(--rim-l); --hi: color-mix(in oklab, var(--rim) 48%, #fff); --lo: color-mix(in oklab, var(--rim) 66%, #000); --deep: color-mix(in oklab, var(--rim) 42%, #000); }
+  :root[data-theme="dark"] .k { --rim: var(--rim-d); }
+  .trace, .trace::after, .body, .side, .rim, .rim::after, .seat { position: absolute; inset: 0; border-radius: 50%; }
+  .trace { background: var(--cast); transform: translate(var(--o), var(--o)); transition: transform var(--fast) var(--out); }
+  .trace::after { content: ""; background: var(--cyan); opacity: 0; transition: opacity var(--fast) var(--out); }
+  .fav .trace::after, .gone .trace::after, .bigk .trace::after { opacity: 1; }
+  .body { transition: transform var(--fast) var(--out); }
+  .side { background: repeating-conic-gradient(var(--deep) 0 1.7deg, var(--lo) 2.1deg 3.6deg, var(--deep) 4deg); transform: translate(calc(var(--d) * .016), calc(var(--d) * .022)); }
+  .rim { background: conic-gradient(from 315deg, var(--hi), var(--rim) 55deg, var(--lo) 125deg, var(--rim) 178deg, var(--lo) 225deg, var(--rim) 300deg, var(--hi)); }
+  .rim::after { /* milling, on the outer half of the rim only */
+    content: ""; background: repeating-conic-gradient(color-mix(in srgb, var(--deep) 50%, transparent) 0 1.5deg, transparent 1.9deg 3.6deg, color-mix(in srgb, var(--deep) 50%, transparent) 4deg);
+    -webkit-mask: radial-gradient(closest-side, transparent calc(100% - var(--w) * .46), #000 calc(100% - var(--w) * .46 + .6px));
+    mask: radial-gradient(closest-side, transparent calc(100% - var(--w) * .46), #000 calc(100% - var(--w) * .46 + .6px));
+  }
+  .seat { inset: calc(var(--w) - max(1px, var(--d) * .011)); background: linear-gradient(135deg, var(--deep) 30%, var(--lo) 70%); }
+  .face { position: absolute; inset: var(--w); width: var(--d); height: var(--d); border-radius: 50%; display: block; -webkit-user-drag: none; user-select: none; }
+
+  .open:focus-visible .k::after { content: ""; position: absolute; inset: 0; border-radius: 50%; outline: 3px solid var(--ink); outline-offset: 4px; }
+  .open:focus-visible .trace::after { opacity: 1; }
+  .open:active .body { transform: translate(calc(var(--o) * .35), calc(var(--o) * .35)) scale(.97); transition-duration: var(--press); }
+  .gone .body { visibility: hidden; }
+
+  /* star: in the corner the round coin leaves free */
+  .star { --c: calc((var(--D) / 2 + 13px) * .7071); position: absolute; left: calc(50% + var(--c) - var(--hit) / 2); top: calc(var(--D) / 2 - var(--c) - var(--hit) / 2); color: var(--quiet); z-index: 1; }
+  .star .ic { width: 19px; height: 19px; }
+  .star[aria-pressed="true"] { color: var(--ink); }
+
+  @media (hover: hover) and (pointer: fine) {
+    .cell .star { opacity: 0; }
+    .cell:hover .star, .cell .star:focus-visible, .open:focus-visible + .star, .cell .star[aria-pressed="true"] { opacity: 1; }
+    .cell .star:hover, .bigk .star:hover { color: var(--ink); }
+    .tool:hover { background-color: var(--hover); }
+    .open:hover .trace::after { opacity: 1; }
+    .open:hover:not(:active) .body { transform: translate(calc(var(--o) * -.3), calc(var(--o) * -.3)); }
+  }
+
+  /* the one kinetic moment: coins drop onto the traces waiting for them */
+  .wait .body { opacity: 0; }
+  .body.drop { animation: drop 460ms var(--dl, 0ms) backwards; }
+  @keyframes drop {
+    0% { opacity: 0; transform: translate(-10px, -34px) scale(1.16); animation-timing-function: cubic-bezier(0.77, 0, 0.175, 1); }
+    30% { opacity: 1; }
+    68% { transform: translate(calc(var(--o) * .4), calc(var(--o) * .4)) scale(.975); animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1); }
+    100% { transform: none; }
+  }
+
+  /* ── Nothing here: an empty seat and the trace of a coin ── */
+  .none { display: grid; place-items: center; padding: 12vh 0; }
+  .void { --d: 132px; position: relative; width: var(--D); height: var(--D); }
+  .void i { position: absolute; inset: 0; border-radius: 50%; }
+  .void i:first-child { background: var(--cyan); transform: translate(calc(var(--d) * .222), calc(var(--d) * .222)); }
+  .void i:nth-child(2) { background: var(--disc); }
+  .void .ic { position: absolute; inset: 0; margin: auto; width: 40px; height: 40px; color: var(--ground); }
+
+  /* ── Opened: the coin lifts out, turns over and shows its reverse ── */
+  dialog { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; overflow: hidden auto; overscroll-behavior: contain; }
+  dialog, dialog:focus-visible { outline: none; }
+  dialog::backdrop { background: none; }
+  .scrim { position: fixed; inset: 0; background: var(--grain), var(--ground); opacity: 0; transition: opacity var(--fast) var(--out); }
+  .on .scrim { opacity: 1; transition-duration: var(--slow); }
+  .focus { position: relative; min-height: 100%; display: grid; justify-items: center; align-content: center; gap: calc(var(--big) * .1); padding: 60px 16px 84px; }
+  .bigk { --d: var(--big); --o: calc(var(--d) * .046); z-index: 1; margin: 0; }
+  .bigk .trace { opacity: 0; transform: none; transition: opacity 100ms var(--out), transform 100ms var(--out); }
+  .on .bigk .trace { opacity: 1; transform: translate(var(--o), var(--o)); transition: opacity 60ms 410ms var(--out), transform var(--slow) 420ms var(--out); }
+  .flip { position: absolute; inset: 0; -webkit-transform-style: preserve-3d; transform-style: preserve-3d; transform: translate(0px, 0px) scale(1) perspective(1500px) rotateY(180deg); }
+  .obv, .rev { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; }
+  .rev { transform: rotateY(180deg); }
+  .flip .body { transform: none; }
+  .rev .side { background: repeating-conic-gradient(var(--deep) 0 .9deg, var(--lo) 1.1deg 1.9deg, var(--deep) 2deg); }
+  .rev .rim::after { background: repeating-conic-gradient(color-mix(in srgb, var(--deep) 62%, transparent) 0 .8deg, transparent 1deg 1.9deg, color-mix(in srgb, var(--deep) 62%, transparent) 2deg); }
+  .field { position: absolute; inset: var(--w); border-radius: 50%; overflow: hidden; background: var(--field); color: var(--field-ink); --pour: var(--pour-l); --on: var(--on-l); }
+  :root[data-theme="dark"] .field { --pour: var(--pour-d); --on: var(--on-d); }
+  .field svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .field .area { fill: var(--pour); }
+  .field .week { fill: none; stroke: var(--rim); stroke-width: 1.15; stroke-linejoin: round; stroke-linecap: round; }
+  .field .mark { position: absolute; left: 50%; top: 8%; width: 25%; height: 25%; margin-left: -12.5%; border-radius: 50%; box-shadow: 0 0 0 max(2px, var(--d) * .007) var(--rim); }
+  .facts { position: absolute; inset: 0; margin: 0; color: var(--on); text-align: center; line-height: 1.08; }
+  .facts div { position: absolute; display: flex; flex-direction: column; white-space: nowrap; }
+  .facts dt { font-size: max(14px, var(--d) * .038); font-weight: 500; }
+  .facts dd { margin: 0; font-weight: 650; font-size: calc(var(--d) * .062); letter-spacing: -.005em; }
+  .facts .m { left: 0; right: 0; top: 58.5%; }
+  .facts .m dd { font-size: calc(var(--d) * .105); }
+  .facts .v { left: 14%; width: 35%; top: 77%; }
+  .facts .s { right: 14%; width: 35%; top: 77%; }
+  .bigk .star { --c: calc((var(--D) / 2 + 24px) * .7071); opacity: 0; color: var(--ink); }
+  .bigk .star .ic { width: 25px; height: 25px; }
+  .on .bigk .star { opacity: 1; transition: opacity var(--fast) 340ms var(--out), transform var(--press) var(--out); }
+  .big-cap { position: relative; max-width: 460px; text-align: center; opacity: 0; transition: opacity 100ms var(--out); }
+  .on .big-cap { opacity: 1; transition: opacity var(--slow) 200ms var(--out); }
+  .big-cap h2 { margin: 0; font-size: var(--t-open-name); font-weight: var(--w-name); line-height: 1.1; text-wrap: balance; overflow-wrap: anywhere; }
+  .big-cap h2 span { color: var(--ink-2); font-weight: 450; }
+  .big-cap .pr { display: block; font-size: var(--t-open-price); font-weight: 600; line-height: 1.12; letter-spacing: -.015em; }
+  .big-cap .ch { display: block; font-size: var(--t-open-change); }
+  .shut { position: fixed; z-index: 3; top: max(8px, env(safe-area-inset-top)); right: calc(var(--edge) - 10px); opacity: 0; }
+  .on .shut { opacity: 1; }
+  @media (min-width: 700px) { .shut { top: 20px; } }
+  @media (max-height: 520px) { :root { --big: min(60svh, 300px); } .focus { grid-auto-flow: column; align-items: center; justify-content: center; gap: 56px; padding: 16px; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .body, .trace, .on .bigk .trace { transition-property: opacity; }
+    .open:hover:not(:active) .body, .open:active .body, .tool:active, .star:active { transform: none; }
+    .body.drop { animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="bar" id="bar"><div class="bar-in">
+  <h1 class="brand"><svg viewBox="0 0 11 11" aria-hidden="true"><circle class="cy" cx="6.5" cy="6.5" r="4.5"/><circle class="front" cx="4.5" cy="4.5" r="4.5"/></svg>Cointrace</h1>
+  <label class="slot">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/></svg>
+    <input id="q" type="search" placeholder="Search" aria-label="Search coins" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+    <button class="tool" id="wipe" type="button" aria-label="Clear search" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+  </label>
+  <div class="tools">
+    <time id="at"></time>
+    <button class="tool" id="only" type="button" aria-pressed="false" aria-label="Starred only"><svg class="ic st" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.200l2.700 5.600 6.100.8-4.500 4.300 1.100 6.100-5.400-3-5.400 3 1.100-6.100L3.200 9.600l6.100-.8z"/></svg></button>
+    <button class="tool" id="theme" type="button" aria-label="Switch theme">
+      <svg class="ic sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/></svg>
+      <svg class="ic moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.200A8.500 8.500 0 1 1 9.800 4a6.800 6.800 0 0 0 10.200 10.200z"/></svg>
+    </button>
+  </div>
+</div></header>
+
+<main>
+  <ul class="tray" id="tray" role="list" aria-label="Coins"></ul>
+  <div class="none" id="none" hidden><div class="void"><i></i><i></i>
+    <svg class="ic" id="none-q" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/></svg>
+    <svg class="ic" id="none-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.200l2.700 5.600 6.100.8-4.500 4.300 1.100 6.100-5.400-3-5.400 3 1.100-6.100L3.200 9.600l6.100-.8z"/></svg>
+  </div></div>
+  <p class="sr" id="say" role="status"></p>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlg-name" tabindex="-1">
+  <div class="scrim"></div>
+  <button class="tool shut" id="shut" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+  <div class="focus">
+    <div class="k bigk" id="bigk">
+      <span class="trace"></span>
+      <div class="flip" id="flip"><div class="obv" id="obv" aria-hidden="true"></div><div class="rev" id="rev"></div></div>
+      <button class="star" id="big-star" type="button"><svg class="ic st" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.200l2.700 5.600 6.100.8-4.500 4.300 1.100 6.100-5.400-3-5.400 3 1.100-6.100L3.200 9.600l6.100-.8z"/></svg></button>
+    </div>
+    <div class="big-cap" id="big-cap"><h2 id="dlg-name"></h2><span class="pr" id="dlg-price"></span><span class="ch" id="dlg-ch"></span></div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const NS = "http://www.w3.org/2000/svg";
+  const root = document.documentElement;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const sv = (tag, at = {}, ...kids) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); n.append(...kids); return n; };
+  const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+
+  /* ── Numbers ── */
+  function price(p) {
+    if (!Number.isFinite(p)) return "$–";
+    if (p < 1 && p.toFixed(4) === "1.0000") p = 1;
+    const d = p >= 1000 ? 0 : p >= 1 ? 2 : p >= .01 ? 4 : p > 0 ? 2 - Math.floor(Math.log10(p)) : 2;
+    const [a, b] = p.toFixed(Math.min(d, 20)).split(".");
+    return "$" + a.replace(/\B(?=(\d{3})+$)/g, ",") + (b ? "." + b : "");
+  }
+  function change(p) {
+    p = Number(p) || 0;
+    const a = Math.abs(p).toFixed(2), dir = a === "0.00" ? "flat" : p > 0 ? "up" : "down";
+    return { dir, text: (dir === "flat" ? "±" : dir === "up" ? "+" : "−") + a + "%" };
+  }
+  function compact(n) {
+    if (!(n > 0)) return "–";
+    const U = ["", "K", "M", "B", "T", "Q"];
+    let i = 0;
+    while (n >= 999.5 && i < U.length - 1) { n /= 1000; i++; }
+    return (n >= 99.95 ? n.toFixed(0) : n >= 9.995 ? n.toFixed(1) : n.toFixed(2)) + U[i];
+  }
+  const usd = (n) => n > 0 ? "$" + compact(n) : "–";
+  const SHAPE = { up: "M5 .8 9.600 9H.4z", down: "M5 9.200.4 1h9.200z", flat: "M1 3.800h8v2.400H1z" };
+  function fillChange(node, ch) { node.replaceChildren(sv("svg", { viewBox: "0 0 10 10", "aria-hidden": "true" }, sv("path", { d: SHAPE[ch.dir] })), ch.text); node.classList.toggle("up", ch.dir === "up"); }
+
+  /* ── Color: the coin's own hue, its lightness held where it reads on each ground ── */
+  function toRgb(L, C, H) {
+    const h = H * Math.PI / 180, a = C * Math.cos(h), b = C * Math.sin(h);
+    const l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.291485548 * b) ** 3;
+    return [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s];
+  }
+  const inGamut = (c) => c.every((v) => v > -.002 && v < 1.002);
+  function css(L, C, H) {
+    let c = toRgb(L, C, H);
+    while (!inGamut(c) && C > .004) { C -= .004; c = toRgb(L, C, H); }
+    c = c.map((v) => clamp(v));
+    const lum = .2126 * c[0] + .7152 * c[1] + .0722 * c[2];
+    return { css: `rgb(${c.map((v) => Math.round(255 * (v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055))).join(" ")})`, lum };
+  }
+  function lch(hex) {
+    const [r, g, b] = [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+    const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+    const A = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, B = .0259040371 * l + .7827717662 * m - .808675766 * s;
+    return [.2104542553 * l + .793617785 * m - .0040720468 * s, Math.hypot(A, B), (Math.atan2(B, A) * 180 / Math.PI + 360) % 360];
+  }
+  function pour(L, C, H, on) { // white ink where the brand uses white: the pour deepens until it passes AA
+    let c = css(L, C, H);
+    if (on !== "#FFFFFF" || L > .72) return [c.css, 1.05 / (c.lum + .05) >= 4.6 ? "#fff" : "#12100e"];
+    while (1.05 / (c.lum + .05) < 4.6 && L > .2) c = css(L -= .01, C, H);
+    return [c.css, "#fff"];
+  }
+  function metal(hex, on) {
+    let [L, C, H] = lch(hex);
+    if (C < .02) { C = Math.min(C, .006); H = 75; } // near-black brands: plain steel
+    const pl = pour(Math.min(L, .9), C, H, on), pd = pour(clamp(L, .42, .88), C, H, on);
+    return { "--rim-l": css(clamp(L - .03, .38, C > .1 && H > 75 && H < 160 ? .77 : .7), C, H).css, "--rim-d": css(clamp(L + .02, .6, .86), C, H).css, "--pour-l": pl[0], "--pour-d": pd[0], "--on-l": pl[1], "--on-d": pd[1] };
+  }
+
+  /* ── Striking a coin ── */
+  function disc() { const b = el("span", "body"); b.append(el("span", "side"), el("span", "rim"), el("span", "seat")); return b; }
+  function logo(c, cls) { const im = el("img", cls); im.alt = ""; im.draggable = false; im.width = im.height = 192; im.decoding = "async"; return im; }
+  function reverse(c) {
+    const body = disc(), field = el("span", "field"), mark = logo(c, "mark");
+    mark.src = c.image;
+    const s = c.spark && c.spark.length > 1 ? c.spark : [c.current_price, c.current_price];
+    const lo = Math.min(...s), hi = Math.max(...s), mid = (lo + hi) / 2, span = Math.max(hi - lo, mid * .012) || 1; // a stablecoin's week stays flat
+    const pts = s.map((v, i) => (1.5 + 97 * i / (s.length - 1)).toFixed(2) + " " + (46.5 - 17 * (v - mid) / span).toFixed(2));
+    const line = "M" + pts.join("L");
+    const y0 = pts[0].split(" ")[1], y1 = pts.at(-1).split(" ")[1];
+    const svg = sv("svg", { viewBox: "0 0 100 100", role: "img", "aria-label": "7 days " + change((s.at(-1) / s[0] - 1) * 100).text },
+      sv("path", { class: "area", d: `M-2 ${y0}L${pts.join("L")}L102 ${y1}V102H-2Z` }), sv("path", { class: "week", d: line }));
+    const facts = el("dl", "facts");
+    for (const [k, t, v] of [["m", "Market cap", usd(c.market_cap)], ["v", "Volume", usd(c.total_volume)], ["s", "Supply", compact(c.circulating_supply)]]) {
+      const d = el("div", k); d.append(el("dt", "", t), el("dd", "", v)); facts.append(d);
+    }
+    field.append(svg, mark, facts);
+    body.append(field);
+    return body;
+  }
+
+  /* ── State ── */
+  const FAVS = "cointrace-lab2-favs", THEME = "cointrace-lab2-01-theme";
+  const favs = new Set();
+  const readFavs = () => { favs.clear(); try { const v = JSON.parse(store.get(FAVS) || "[]"); if (Array.isArray(v)) v.forEach((x) => favs.add(String(x))); } catch {} };
+  readFavs();
+  const tray = $("#tray"), q = $("#q"), only = $("#only"), none = $("#none"), say = $("#say"), wipe = $("#wipe");
+  let cells = [], starred = false, ready = false;
+
+  function apply() {
+    const t = q.value.trim().toLowerCase();
+    let n = 0;
+    for (const x of cells) {
+      const show = (!t || x.key.includes(t)) && (!starred || favs.has(x.c.id));
+      x.li.hidden = !show; if (show) n++;
+    }
+    tray.classList.toggle("flat", !!t || starred);
+    wipe.hidden = !q.value;
+    none.hidden = !ready || n > 0;
+    $("#none-q").toggleAttribute("hidden", starred && !t); $("#none-s").toggleAttribute("hidden", !(starred && !t));
+    if (ready) say.textContent = t || starred ? (n ? `${n} coins` : "No coins") : "";
+  }
+  function mark(x) {
+    const on = favs.has(x.c.id);
+    x.k.classList.toggle("fav", on);
+    x.star.setAttribute("aria-pressed", on);
+  }
+  function toggle(x) {
+    favs.has(x.c.id) ? favs.delete(x.c.id) : favs.add(x.c.id);
+    store.set(FAVS, JSON.stringify([...favs]));
+    mark(x);
+    return favs.has(x.c.id);
+  }
+
+  function build(coins) {
+    const frag = document.createDocumentFragment();
+    cells = coins.map((c, i) => {
+      const ch = change(c.price_change_percentage_24h);
+      const li = el("li", "cell"), btn = el("button", "open"), k = el("span", "k"), cap = el("span", "cap"), body = disc(), im = logo(c, "face");
+      li.dataset.id = c.id;
+      const m = metal(c.color, c.on); for (const v in m) k.style.setProperty(v, m[v]);
+      if (i >= 28) im.loading = "lazy";
+      im.src = c.image;
+      body.append(im);
+      k.append(el("span", "trace"), body);
+      const nm = el("span", "nm", c.name), chg = el("span", "ch"); nm.title = c.name;
+      fillChange(chg, ch);
+      cap.append(nm, el("span", "pr", price(c.current_price)), chg);
+      btn.type = "button";
+      btn.setAttribute("aria-label", `${c.name}, ${price(c.current_price)}, ${ch.text}`);
+      btn.setAttribute("aria-haspopup", "dialog");
+      btn.append(k, cap);
+      const star = el("button", "star"); star.type = "button";
+      star.setAttribute("aria-label", `Star ${c.name}`);
+      star.append($("#only svg").cloneNode(true));
+      li.append(btn, star); frag.append(li);
+      const x = { c, i, m, ch, li, btn, k, body, im, star, key: (c.name + " " + c.symbol).toLowerCase() };
+      btn.onclick = () => open(x);
+      star.onclick = () => { toggle(x); if (starred) apply(); };
+      mark(x);
+      return x;
+    });
+    tray.append(frag);
+  }
+
+  /* Coins fall onto their traces, in reading order. Held in a frame request, so a hidden page never spends it. */
+  async function drop() {
+    if (calm.matches) return;
+    tray.classList.add("wait");
+    await Promise.race([Promise.all(cells.slice(0, 24).map((x) => x.im.decode().catch(() => {}))), new Promise((r) => setTimeout(r, 600))]);
+    requestAnimationFrame(() => {
+      const H = innerHeight || 900, seen = cells.filter((x) => { const r = x.k.getBoundingClientRect(); return !x.li.hidden && r.width && r.top < H && r.bottom > 0; });
+      seen.forEach((x, i) => {
+        x.body.style.setProperty("--dl", Math.round(620 * i / Math.max(seen.length, 12)) + "ms");
+        x.body.classList.add("drop");
+        x.body.addEventListener("animationend", () => x.body.classList.remove("drop"), { once: true });
+      });
+      tray.classList.remove("wait");
+    });
+  }
+
+  /* ── Opening ── */
+  const dlg = $("#dlg"), bigk = $("#bigk"), flip = $("#flip"), bigStar = $("#big-star");
+  let cur = null, run = null, closing = false;
+  const TRAVEL = "cubic-bezier(0.77, 0, 0.175, 1)";
+  function path(from) { // turns while tray-sized, then comes up to the eye, so the face is never seen blown up
+    const b = bigk.getBoundingClientRect(), k = from.width / b.width, out = [];
+    const dx = from.left + from.width / 2 - b.left - b.width / 2, dy = from.top + from.height / 2 - b.top - b.height / 2;
+    for (let i = 0; i <= 24; i++) {
+      const e = i / 24, z = e < .5 ? k * (1 + .3 * e) : k * 1.15 + (1 - k * 1.15) * (1 - (1 - (e - .5) * 2) ** 2);
+      out.push({ transform: `translate(${(dx * (1 - e)).toFixed(2)}px, ${(dy * (1 - e)).toFixed(2)}px) scale(${z.toFixed(4)}) perspective(1500px) rotateY(${(180 * e).toFixed(2)}deg)` });
+    }
+    return out;
+  }
+  const inView = (r) => r.width > 0 && r.bottom > 0 && r.top < innerHeight;
+
+  function open(x) {
+    if (dlg.open) return;
+    cur = x; closing = false;
+    const c = x.c, small = x.k.getBoundingClientRect();
+    for (const v in x.m) bigk.style.setProperty(v, x.m[v]);
+    const front = x.body.cloneNode(true); front.classList.remove("drop");
+    $(".face", front).loading = "eager";
+    $("#obv").replaceChildren(front);
+    $("#rev").replaceChildren(reverse(c));
+    bigStar.setAttribute("aria-label", `Star ${c.name}`);
+    bigStar.setAttribute("aria-pressed", favs.has(c.id));
+    const h = $("#dlg-name"), sym = c.symbol.toUpperCase().replace(/_/g, " ");
+    h.textContent = c.name;
+    const known = c.name.toUpperCase().split(/[\s()]+/).includes(sym);
+    h.append(" ", el("span", "", (known ? "" : sym + "\u00a0") + "#" + c.market_cap_rank));
+    $("#dlg-price").textContent = price(c.current_price);
+    fillChange($("#dlg-ch"), x.ch);
+    dlg.showModal(); dlg.focus({ preventScroll: true }); dlg.scrollTop = 0;
+    void dlg.offsetWidth;
+    dlg.classList.add("on");
+    x.k.classList.add("gone");
+    run = calm.matches ? bigk.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }) : flip.animate(path(small), { duration: 460, easing: TRAVEL });
+  }
+  function shut() {
+    if (!dlg.open || closing) return;
+    closing = true;
+    dlg.classList.remove("on");
+    if (run) run.cancel();
+    const to = cur.k.getBoundingClientRect();
+    run = !calm.matches && inView(to)
+      ? flip.animate(path(to).reverse(), { duration: 270, easing: TRAVEL, fill: "forwards" })
+      : bigk.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, fill: "forwards" });
+    const mine = run, done = () => { if (run === mine && dlg.open) dlg.close(); };
+    run.onfinish = done; setTimeout(done, calm.matches ? 160 : 300); // a throttled page may never report the finish
+  }
+  dlg.addEventListener("close", () => { // also catches a close the browser forced
+    dlg.classList.remove("on");
+    if (run) { run.onfinish = null; run.cancel(); run = null; }
+    if (cur) { cur.k.classList.remove("gone"); cur = null; }
+    closing = false;
+    apply();
+  });
+  bigStar.onclick = () => { if (cur) bigStar.setAttribute("aria-pressed", toggle(cur)); };
+  dlg.addEventListener("cancel", (e) => { e.preventDefault(); shut(); });
+  dlg.addEventListener("click", (e) => { if (!e.target.closest(".star, .big-cap")) shut(); });
+  const still = (e) => { if (dlg.scrollHeight <= dlg.clientHeight + 1 && !(e.touches && e.touches.length > 1) && !e.ctrlKey) e.preventDefault(); };
+  dlg.addEventListener("wheel", still, { passive: false });
+  dlg.addEventListener("touchmove", still, { passive: false });
+
+  /* ── Controls ── */
+  const settle = () => scrollTo(0, 0);
+  q.addEventListener("input", () => { apply(); settle(); });
+  wipe.onclick = () => { q.value = ""; apply(); q.focus(); };
+  only.onclick = () => { starred = !starred; only.setAttribute("aria-pressed", starred); apply(); settle(); };
+  addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || dlg.open || e.isComposing) return;
+    if (e.key === "/" && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName || "")) { e.preventDefault(); q.focus(); q.select(); }
+    else if (e.key === "Escape" && (q.value || e.target === q)) { e.preventDefault(); if (q.value) { q.value = ""; apply(); } else q.blur(); }
+  });
+  const bar = $("#bar"), onScroll = () => bar.classList.toggle("off", scrollY > 8);
+  addEventListener("scroll", onScroll, { passive: true }); onScroll();
+  const chrome = () => { $('meta[name="theme-color"]').content = root.dataset.theme === "dark" ? "#22211f" : "#eae3d6"; };
+  chrome();
+  $("#theme").onclick = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; store.set(THEME, root.dataset.theme); chrome(); };
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => { if (!store.get(THEME)) { root.dataset.theme = e.matches ? "dark" : "light"; chrome(); } });
+  addEventListener("storage", (e) => { if (e.key === FAVS) { readFavs(); cells.forEach(mark); if (!dlg.open) apply(); } });
+
+  fetch("../assets/coins.json").then((r) => { if (!r.ok) throw 0; return r.json(); }).then((coins) => {
+    const at = new Date(Math.max(...coins.map((c) => Date.parse(c.last_updated) || 0))), t = $("#at");
+    t.dateTime = at.toISOString();
+    t.textContent = at.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    build(coins);
+    ready = true;
+    apply();
+    return drop();
+  }).catch(() => { ready = true; apply(); });
+})();
+</script>
+</body>
+</html>

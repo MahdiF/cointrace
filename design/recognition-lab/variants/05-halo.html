@@ -1,0 +1,593 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cointrace</title>
+<meta name="theme-color" content="#f6f6f2">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11'%3E%3Ccircle cx='6.5' cy='6.5' r='4.5' fill='%2378E9FF'/%3E%3Ccircle cx='4.5' cy='4.5' r='4.5' fill='%2316171a'/%3E%3C/svg%3E">
+<!-- Halo. The week wraps the coin: a full-color logo, and its 7-day price drawn around it as a flat radial band.
+     Open a coin and the band is paid out, like tape off a reel, into a straight line chart. -->
+<script>
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("cointrace-lab2-theme-halo"); } catch (e) {}
+    if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700&display=swap">
+<style>
+  @property --sweep { syntax: "<angle>"; inherits: true; initial-value: 360deg; }
+
+  :root {
+    /* color: paper */
+    --cyan: #78e9ff;
+    --ground: #f6f6f2;
+    --ink: #16171a;
+    --ink-2: #5d5f63;
+    --hair: rgb(22 23 26 / .34);      /* the week's starting price */
+    --edge: rgb(22 23 26 / .16);      /* the crisp rim of a logo face */
+    --line: rgb(22 23 26 / .2);
+    --wash: rgb(22 23 26 / .06);
+    --disc: #16171a;
+    --star: #85878b;
+    --star-on: #16171a;
+    --ago-rim: #16171a;
+    --seen: 1.85;                     /* least contrast a halo may have against the ground */
+    --mono: 0;                        /* lightness given to near-black halos; 0 keeps their own */
+
+    /* type */
+    --font: "Red Hat Display", "Avenir Next", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif;
+    --t-name: 18px;
+    --t-price: 17px;
+    --t-chg: 15px;
+    --t-note: 15px;
+    --t-ui: 16px;
+    --t-brand: 20px;
+    --t-open-name: 28px;
+    --t-open-price: 26px;
+    --t-open-chg: 21px;
+    --t-stat: 20px;
+
+    /* the emblem, in its own 172-unit space */
+    --u-box: 172;
+    --u-logo: 48;                     /* logo radius */
+    --u-in: 52.5;                     /* inner edge of the band: a clear gap of ground outside the logo */
+    --u-base: 69;                     /* the week's starting price */
+    --u-min: -14;                    /* deepest and highest the price may pull the band */
+    --u-max: 17;
+    --u-k: 3.1;                       /* units per softened square root of a percent */
+    --u-gap: 6;                       /* degrees of ground on each side of 12 o'clock */
+
+    /* space */
+    --bar: 64px;
+    --pad: 16px;
+    --cols: 2;
+    --emblem: 144px;
+    --row: 40px;
+    --under: 3px;
+    --hit: 44px;
+    --max: 1440px;
+    --round: 22px;
+
+    /* open coin */
+    --face: 128px;
+    --trace-h: clamp(196px, 29svh, 260px);
+    --read-h: 60px;
+    --w-line: 3px;
+    --tint: .17;
+    --dot: 8;
+
+    /* motion */
+    --out: cubic-bezier(0.23, 1, 0.32, 1);
+    --press: 160ms;
+    --fade: 200ms;
+    --sweep-t: 850ms;
+    --step: 20ms;
+    --spring-in: 13;                  /* critically damped, so it can turn around mid-flight */
+    --spring-out: 18;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --ground: #0e0e0e;
+    --ink: #f1f1ef;
+    --ink-2: #a3a3a1;
+    --hair: rgb(255 255 255 / .38);
+    --edge: rgb(255 255 255 / .3);
+    --line: rgb(255 255 255 / .24);
+    --wash: rgb(255 255 255 / .09);
+    --disc: #f1f1ef;
+    --star: #757573;
+    --star-on: #78e9ff;
+    --ago-rim: #0e0e0e;
+    --seen: 3.2;
+    --mono: .87;
+    --tint: .24;
+    color-scheme: dark;
+  }
+  @media (min-width: 640px) {
+    :root { --cols: 3; --pad: 24px; --bar: 80px; --emblem: 164px; --t-name: 19px; --row: 52px; }
+  }
+  @media (min-width: 960px) {
+    :root {
+      --cols: 4; --pad: 40px; --bar: 88px; --emblem: 172px; --row: 50px;
+      --face: 184px; --trace-h: 380px; --read-h: 76px;
+      --t-open-name: 32px; --t-open-price: 28px; --t-open-chg: 24px; --t-stat: 24px;
+    }
+  }
+  @media (min-width: 1200px) { :root { --cols: 5; --pad: 56px; } }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--ground); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100svh; overflow-x: clip;
+    background: var(--ground); color: var(--ink);
+    font: 500 var(--t-ui)/1.3 var(--font); font-variant-numeric: lining-nums tabular-nums;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, input { font: inherit; color: inherit; letter-spacing: inherit; background: none; border: 0; padding: 0; margin: 0; border-radius: 0; }
+  button { cursor: pointer; touch-action: manipulation; }
+  [hidden] { display: none !important; }
+  :focus { outline: none; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .ic { width: 20px; height: 20px; display: block; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ── Bar ── */
+  .bar { position: sticky; top: 0; z-index: 5; background: var(--ground); }
+  .bar > div {
+    position: relative; max-width: var(--max); height: var(--bar); margin: 0 auto; padding: 0 var(--pad);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { margin: 0; display: flex; align-items: center; gap: 10px; font: 700 var(--t-brand)/1 var(--font); letter-spacing: -.02em; }
+  .brand svg { width: 28px; height: 28px; display: block; }
+  .front { fill: var(--disc); }
+  .back { fill: var(--cyan); }
+  .tools { display: flex; align-items: center; margin-right: -12px; }
+  .tools time { color: var(--ink-2); font-size: var(--t-note); margin-right: 16px; }
+  .tool { flex: none; width: var(--hit); height: var(--hit); display: grid; place-items: center; border-radius: 50%; transition: transform var(--press) var(--out), background-color var(--fade) var(--out); }
+  .tool:active, .star:active { transform: scale(.97); }
+  .on-star[aria-pressed="true"] { color: var(--star-on); }
+  .on-star[aria-pressed="true"] .ic { fill: var(--cyan); }
+
+  .search { position: relative; display: flex; align-items: center; width: 232px; height: var(--hit); margin-right: 12px; border-radius: var(--round); background: var(--ground); cursor: text; }
+  .search::after { content: ""; position: absolute; inset: 0; border: 1px solid var(--line); border-radius: inherit; pointer-events: none; }
+  .search:focus-within::after { border: 2px solid var(--ink); }
+  .search > .ic { position: absolute; left: 14px; pointer-events: none; }
+  .search input { width: 100%; height: 100%; padding: 0 var(--hit) 0 44px; font-size: var(--t-ui); border-radius: inherit; appearance: none; -webkit-appearance: none; caret-color: var(--ink); }
+  .search input:focus-visible { outline: none; }
+  .search input::placeholder { color: var(--ink-2); opacity: 1; }
+  .search input::-webkit-search-cancel-button { display: none; }
+  .search .tool { position: absolute; right: 0; }
+  .search .tool .ic { width: 16px; height: 16px; }
+  @media (max-width: 639px) {
+    .tools time { margin-right: 4px; }
+    .search { width: var(--hit); margin: 0; }
+    .search > .ic { left: 12px; }
+    .search:not(:focus-within):not(.has)::after { border-color: transparent; }
+    .search:not(:focus-within):not(.has) input { padding: 0; opacity: 0; cursor: pointer; }
+    .bar:has(.search:focus-within, .search.has) :is(.brand, time) { visibility: hidden; }
+    .search:focus-within, .search.has { position: absolute; z-index: 1; left: calc(var(--pad) - 4px); right: calc(var(--pad) - 12px + 2 * var(--hit) + 6px); width: auto; }
+  }
+
+  /* ── Grid ── */
+  main { container-type: inline-size; max-width: calc(var(--max) - 2 * var(--pad)); margin: 0 auto; padding: 12px 0 136px; width: calc(100% - 2 * var(--pad)); }
+  .grid { list-style: none; margin: 0; padding: 0; display: grid; justify-content: center; grid-template-columns: repeat(auto-fit, calc(100cqw / var(--cols) - .05px)); row-gap: var(--row); }
+  .grid.fresh { animation: fade var(--fade) var(--out); }
+  @keyframes fade { from { opacity: 0; } }
+  .cell { position: relative; min-width: 0; --h: var(--h-light); }
+  :root[data-theme="dark"] .cell { --h: var(--h-dark); }
+  .open { display: block; width: 100%; padding: 0 8px; text-align: center; outline: none; transition: transform var(--press) var(--out); }
+  .open:active { transform: scale(.97); }
+  .emblem { position: relative; display: block; width: var(--emblem); height: var(--emblem); margin: 0 auto var(--under); border-radius: 50%; }
+  .open:focus-visible .emblem { outline: 2px solid var(--ink); outline-offset: 0; }
+  .halo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; pointer-events: none; }
+  .halo .base { fill: none; stroke: var(--hair); stroke-width: 1; }
+  .halo .band { fill: var(--h); }
+  .halo .cut { fill: none; stroke: var(--ground); stroke-width: 1; }
+  .ago { fill: var(--cyan); stroke: var(--ago-rim); stroke-width: 1.25; }
+  .face { border-radius: 50%; display: block; box-shadow: 0 0 0 1px var(--edge); }
+  .emblem .face { position: absolute; left: 50%; top: 50%; width: calc(100% * 2 * var(--u-logo) / var(--u-box)); height: auto; aspect-ratio: 1; translate: -50% -50%; }
+  .nm { font: 700 var(--t-name)/1.2 var(--font); letter-spacing: -.012em; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; text-wrap: balance; overflow-wrap: anywhere; }
+  .fig { display: flex; flex-direction: column; align-items: center; justify-content: center; margin-top: 3px; white-space: nowrap; }
+  .px { font-size: var(--t-price); }
+  .chg { display: inline-flex; align-items: center; gap: 5px; font-size: var(--t-chg); color: var(--ink-2); }
+  .chg.up { color: var(--ink); }
+  .chg svg { width: .62em; height: .62em; fill: currentColor; display: block; }
+  @media (min-width: 640px) { .fig { flex-direction: row; align-items: baseline; gap: 10px; } .id .fig { gap: 16px; } }
+
+  .star { position: absolute; width: var(--hit); height: var(--hit); display: grid; place-items: center; color: var(--star); border-radius: 50%; transition: transform var(--press) var(--out), color var(--fade) var(--out); }
+  .star .ic { width: 18px; height: 18px; }
+  .cell .star { top: -13px; left: calc(50% + var(--emblem) / 2 - 28px); }
+
+  .lifted .open > *, .lifted .star { opacity: 0; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tool:hover { background-color: var(--wash); }
+    .star:hover { color: var(--ink); }
+    .star[aria-pressed="true"]:hover { color: var(--star-on); }
+    .emblem { transition: transform var(--fade) var(--out); }
+    .open:hover .emblem { transform: scale(1.035); }
+  }
+
+  /* Once, on load: the halos sweep on clockwise around logos that are already there. */
+  .sweeping .halo {
+    animation: sweep var(--sweep-t) cubic-bezier(0.77, 0, 0.175, 1) calc(var(--i) * var(--step)) both;
+    -webkit-mask-image: conic-gradient(#000 var(--sweep), transparent 0); mask-image: conic-gradient(#000 var(--sweep), transparent 0);
+  }
+  @keyframes sweep { from { --sweep: 0deg; } to { --sweep: 360deg; } }
+
+  /* ── Nothing here: a halo with no coin ── */
+  .empty { display: grid; justify-items: center; gap: 16px; padding-top: 18svh; color: var(--ink-2); font-size: var(--t-name); }
+  .empty svg { width: var(--emblem); height: var(--emblem); overflow: visible; }
+  .empty .ring { fill: none; stroke: var(--hair); stroke-width: 1; }
+  .empty .glyph { fill: none; stroke: var(--star); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+
+  /* ── Open coin ── */
+  .coin { position: fixed; inset: 0; z-index: 10; overflow: hidden auto; overscroll-behavior: contain; outline: none; --h: var(--h-light); }
+  :root[data-theme="dark"] .coin { --h: var(--h-dark); }
+  .coin.leaving { pointer-events: none; }
+  .scrim { position: fixed; inset: 0; background: var(--ground); }
+  .sheet { position: relative; min-height: 100%; max-width: var(--max); margin: 0 auto; padding: calc(var(--bar) - 4px) var(--pad) 92px; display: grid; align-content: center; justify-items: center; }
+  .shut { position: absolute; z-index: 3; top: calc((var(--bar) - var(--hit)) / 2); right: calc(var(--pad) - 12px); }
+  .tape { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+  .tape path { fill: none; stroke-linejoin: round; }
+  .tape .area { fill: var(--h); }
+  .tape .week { stroke: var(--h); stroke-linecap: butt; }
+  .tape .base { stroke: var(--hair); stroke-width: 1; }
+  .tape .focus { fill: none; stroke: var(--ink); stroke-width: 2; visibility: hidden; }
+  .coin:has(#scrub:focus-visible) .tape .focus { visibility: visible; }
+  .tape .stem { stroke: var(--ink); stroke-width: 1; }
+  .trace { position: relative; width: 100%; height: var(--trace-h); touch-action: pan-y; cursor: crosshair; }
+  .trace input { position: absolute; left: 0; bottom: 0; width: 100%; height: var(--hit); opacity: 0; pointer-events: none; }
+  .read { position: absolute; left: 0; top: 0; width: max-content; text-align: center; pointer-events: none; line-height: 1.25; }
+  .read b { display: block; font: 700 var(--t-stat)/1.2 var(--font); }
+  .read span { color: var(--ink-2); font-size: var(--t-note); }
+  .who { position: relative; margin-top: 28px; width: min(100%, 320px); display: grid; justify-items: center; text-align: center; }
+  .seat { position: relative; width: var(--face); height: var(--face); }
+  .seat .face { width: 100%; height: 100%; transform-origin: 0 0; will-change: transform; }
+  .who .star { top: -14px; left: calc(50% + var(--face) / 2 - 8px); }
+  .who .star .ic { width: 22px; height: 22px; }
+  .id { margin-top: 14px; transform-origin: 50% 0; }
+  .id .nm { font-size: var(--t-open-name); line-height: 1.12; letter-spacing: -.02em; display: block; }
+  .id .fig { margin-top: 5px; }
+  .id .px { font-size: var(--t-open-price); }
+  .id .chg { font-size: var(--t-open-chg); }
+  .tag { margin: 4px 0 0; color: var(--ink-2); font-size: var(--t-note); text-transform: uppercase; }
+  .stats { margin: 28px 0 0; display: flex; justify-content: center; gap: 36px; }
+  .stats div { display: grid; gap: 2px; text-align: center; }
+  .stats dt { color: var(--ink-2); font-size: var(--t-note); }
+  .stats dd { margin: 0; font: 700 var(--t-stat)/1.2 var(--font); }
+  @media (min-width: 960px) {
+    .sheet { grid-template-columns: minmax(0, 1fr) 280px; column-gap: 48px; row-gap: 36px; padding-inline: calc(var(--pad) + 24px); }
+    .who { margin: var(--read-h) 0 0; width: 100%; align-self: center; }
+    .stats { margin: 0; gap: 72px; justify-self: start; }
+    .stats div { text-align: left; }
+  }
+  @media (max-width: 639px) and (max-height: 700px) { :root { --face: 104px; --trace-h: 176px; } .who, .stats { margin-top: 20px; } }
+  /* A phone on its side */
+  @media (min-width: 640px) and (max-height: 520px) {
+    :root { --trace-h: 210px; --face: 96px; --read-h: 56px; --t-open-name: 24px; --t-open-price: 20px; --t-open-chg: 16px; }
+    .sheet { grid-template-columns: minmax(0, 1fr) 220px; column-gap: 24px; row-gap: 16px; padding-top: 16px; }
+    .who { margin: 0; width: 100%; align-self: center; }
+    .stats { margin: 0; justify-self: start; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .open, .star, .tool, .emblem { transition-property: color, background-color; }
+    .open:active, .star:active, .tool:active, .open:hover .emblem { transform: none; }
+  }
+</style>
+</head>
+<body>
+<header class="bar" id="bar"><div>
+  <h1 class="brand"><svg viewBox="0 0 11 11" aria-hidden="true"><circle class="back" cx="6.5" cy="6.5" r="4.5"/><circle class="front" cx="4.5" cy="4.5" r="4.5"/></svg>Cointrace</h1>
+  <div class="tools">
+    <time id="asof"></time>
+    <label class="search" id="search">
+      <svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.75"/><path d="m13.4 13.4 3.6 3.6"/></svg>
+      <input id="q" type="search" placeholder="Search" aria-label="Search coins" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+      <button class="tool" id="clear" type="button" aria-label="Clear" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>
+    </label>
+    <button class="tool on-star" id="only" type="button" aria-label="Starred only" aria-pressed="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><use href="#s"/></svg></button>
+    <button class="tool" id="theme" type="button" aria-label="Dark theme" aria-pressed="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.75"/><path d="M10 3.25a6.75 6.75 0 0 1 0 13.5Z" fill="currentColor"/></svg></button>
+  </div>
+</div></header>
+
+<main id="main">
+  <ul class="grid" id="grid"></ul>
+  <div class="empty" id="empty" role="status" hidden>
+    <svg viewBox="-86 -86 172 172" aria-hidden="true"><circle class="ring" id="empty-ring"/><g class="glyph" transform="translate(-20 -20) scale(2)"><use href="#s"/></g><circle class="ago" id="empty-ago" r="6"/></svg>
+    <span id="empty-t">No coins</span>
+  </div>
+</main>
+
+<section class="coin" id="coin" role="dialog" aria-modal="true" tabindex="-1" hidden>
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="sheet">
+    <svg class="tape" id="tape" aria-hidden="true"><path class="base"/><path class="area"/><path class="week"/><path class="stem"/><circle class="ago"/><circle class="focus"/></svg>
+    <button class="tool shut late" id="shut" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4 4 12 12M16 4 4 16"/></svg></button>
+    <div class="trace" id="trace">
+      <div class="read late" id="read"><b></b><span></span></div>
+      <input id="scrub" type="range" min="0" step="1" aria-label="Seven days">
+    </div>
+    <div class="who">
+      <div class="seat" id="seat"><img class="face" id="face" alt="" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" decoding="sync" width="192" height="192"></div>
+      <div class="id" id="id"><span class="nm"></span><span class="fig"><span class="px"></span><span class="chg"></span></span><p class="tag late"></p></div>
+      <button class="star on-star late" id="fav" type="button" aria-pressed="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><use href="#s"/></svg></button>
+    </div>
+    <dl class="stats late" id="stats"><div><dt>Cap</dt><dd></dd></div><div><dt>Volume</dt><dd></dd></div><div><dt>Supply</dt><dd></dd></div></dl>
+  </div>
+</section>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <path id="s" d="m10 2.9 2.2 4.5 4.9.7-3.55 3.45.85 4.9L10 14.1l-4.4 2.35.85-4.9L2.9 8.1l4.9-.7Z"/>
+</defs></svg>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s, el = document) => el.querySelector(s), root = document.documentElement;
+  const NS = "http://www.w3.org/2000/svg", WEEK = 7 * 864e5, DAY = 6 / 7; // DAY: how far through the week "24 hours ago" sits
+  const FAVS = "cointrace-lab2-favs", THEME = "cointrace-lab2-theme-halo";
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  };
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const num = (k) => parseFloat(getComputedStyle(root).getPropertyValue(k));
+  const U = Object.fromEntries(["box", "logo", "in", "base", "min", "max", "k", "gap"].map((k) => [k, num("--u-" + k)]));
+  const lerp = (a, b, t) => a + (b - a) * t, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const ease = (a, b, x) => { x = clamp((x - a) / (b - a)); return x * x * (3 - 2 * x); };
+  const svg = (tag, attrs) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; };
+
+  /* ── Words and numbers ── */
+  const price = (v) => {
+    if (v >= 999.995) return "$" + Math.round(v).toLocaleString("en-US");
+    if (v >= 0.99995) return "$" + v.toFixed(2); // a hair under a dollar rounds to $1.00, not $1.0000
+    if (v >= 0.01) return "$" + v.toFixed(4);
+    return "$" + v.toFixed(v > 0 ? Math.min(20, 2 - Math.floor(Math.log10(v))) : 2);
+  };
+  const big = (v) => {
+    if (v == null) return "–";
+    if (v < 1) return "0";
+    const i = Math.min(4, Math.max(0, Math.floor(Math.log10(Math.max(1, v)) / 3))), n = v / 1000 ** i;
+    return (n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n.toFixed(2)) + ["", "K", "M", "B", "T"][i];
+  };
+  const MARK = { up: "M5 1 9.6 9H.4Z", down: "M5 9 .4 1h9.2Z", flat: "M0 3.8h10v2.4H0Z" };
+  const change = (v) => {
+    const s = Math.abs(v || 0).toFixed(2), way = +s === 0 ? "flat" : v > 0 ? "up" : "down";
+    return { way, text: (way === "flat" ? "±" : way === "up" ? "+" : "−") + s + "%" };
+  };
+  const putChange = (el, v) => {
+    const c = change(v), m = svg("svg", { viewBox: "0 0 10 10", "aria-hidden": "true" });
+    m.append(svg("path", { d: MARK[c.way] }));
+    el.className = "chg " + c.way; el.replaceChildren(m, c.text);
+  };
+  const clock = (d) => d.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+
+  /* ── Color: the coin's own hue, moved in OKLCH only as far as each ground needs ── */
+  const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4), gam = (c) => (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055);
+  const rgb = (h) => [1, 3, 5].map((i) => lin(parseInt(h.slice(i, i + 2), 16) / 255));
+  const lum = (c) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+  const toLch = ([r, g, b]) => {
+    const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+    const A = 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, B = 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s;
+    return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, Math.hypot(A, B), Math.atan2(B, A)];
+  };
+  const fromLch = (L, C, h) => {
+    for (;; C *= 0.95) {
+      const A = C * Math.cos(h), B = C * Math.sin(h);
+      const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3, m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3, s = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+      const c = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+      if (C < 0.002 || c.every((x) => x > -0.002 && x < 1.002)) return c.map((x) => clamp(x));
+    }
+  };
+  const hex = (c) => "#" + c.map((x) => Math.round(gam(x) * 255).toString(16).padStart(2, "0")).join("");
+  const grounds = {}; // each theme's own tokens, read once
+  for (const t of ["light", "dark"]) {
+    const was = root.dataset.theme; root.dataset.theme = t;
+    grounds[t] = { c: rgb(getComputedStyle(root).getPropertyValue("--ground").trim()), seen: num("--seen"), mono: num("--mono") };
+    root.dataset.theme = was;
+  }
+  const tone = (color, { c: g, seen, mono }) => {
+    let c = rgb(color), [L, C, h] = toLch(c);
+    if (mono && C < 0.03 && L < 0.5) return hex(fromLch(mono, C / 2, h));
+    if (contrast(c, g) >= seen) return color;
+    const up = lum(g) < 0.2, boost = up && C > 0.03 ? Math.max(C, 0.13) : C * 1.15;
+    while (contrast(c, g) < seen && L > 0 && L < 1) { L += up ? 0.01 : -0.01; c = fromLch(L, boost, h); }
+    return hex(c);
+  };
+
+  /* ── The halo: percent from the week's start → units out of (or into) the baseline circle.
+        One softened square root for all hundred coins: linear near zero, so a stablecoin stays a true ring. ── */
+  const bend = (pct) => clamp((U.k * pct) / Math.sqrt(Math.abs(pct) + 1), U.min, U.max);
+  const at = (a, s) => { const x = clamp(s) * (a.length - 1), i = Math.min(a.length - 2, Math.floor(x)); return lerp(a[i], a[i + 1], x - i); };
+  const RAD = Math.PI / 180, G = U.gap * RAD, TURN = 2 * Math.PI - 2 * G;
+  const f2 = (x) => x.toFixed(2);
+  const line = (pts) => "M" + pts.map((p) => f2(p[0]) + " " + f2(p[1])).join("L");
+  const polar = (r, a) => [r * Math.sin(a), -r * Math.cos(a)];
+  const BASE = line(Array.from({ length: 121 }, (_, i) => polar(U.base, G + (TURN * i) / 120)));
+  const halo = (c) => {
+    const n = (c.off.length - 1) * 4, out = [], inn = []; let cut = "", run = [], peak = 0; const lay = () => { if (run.length > n * 0.07 && peak > 2.4) cut += line(run); run = []; peak = 0; }; // the start line, cut into the band wherever the week stood above it
+    for (let i = 0; i <= n; i++) {
+      const s = i / n, a = G + TURN * s, o = at(c.off, s);
+      out.push(polar(U.base + o, a)); inn.push(polar(U.in, a));
+      if (o > 0.5) { run.push(polar(U.base, a)); peak = Math.max(peak, o); } else lay();
+    }
+    lay();
+    const el = svg("svg", { class: "halo", viewBox: `${-U.box / 2} ${-U.box / 2} ${U.box} ${U.box}`, "aria-hidden": "true" }), d = polar(U.base + at(c.off, DAY), G + TURN * DAY);
+    if (c.off.some((o) => Math.abs(o) > 0.7)) el.append(svg("path", { class: "base", d: BASE })); // on a flat week the ring is the line
+    el.append(svg("path", { class: "band", d: line(out.concat(inn.reverse())) + "Z" }));
+    if (cut) el.append(svg("path", { class: "cut", d: cut }));
+    el.append(svg("circle", { class: "ago", cx: f2(d[0]), cy: f2(d[1]), r: 4.5 }));
+    return el;
+  };
+
+  /* ── State ── */
+  let coins = [], favs = new Set(), only = false;
+  const readFavs = () => { favs = new Set(); try { const a = JSON.parse(store.get(FAVS) || "[]"); if (Array.isArray(a)) favs = new Set(a.filter((x) => typeof x === "string")); } catch {} };
+  readFavs();
+  const grid = $("#grid"), main = $("#main"), bar = $("#bar"), q = $("#q"), empty = $("#empty");
+
+  const make = (c, i) => {
+    const li = document.createElement("li"); li.className = "cell"; li.dataset.id = c.id; li.style.setProperty("--i", Math.min(i, 16));
+    // The spark is sampled every 4 hours, so its value near "24 hours ago" can disagree with the 24h change shown beside it.
+    // Pin that point (and now) to the exact prices, so the disc, its label and the percentage always tell one story.
+    const n = c.spark.length - 1, d = DAY * n, j = Math.floor(d), day = c.current_price / (1 + (c.price_change_percentage_24h || 0) / 100);
+    c.spark[n] = c.current_price; c.spark[j] = (day - (d - j) * c.spark[j + 1]) / (1 - (d - j));
+    c.base = c.spark[0]; c.off = c.spark.map((v) => bend((v / c.base - 1) * 100));
+    c.tones = { light: tone(c.color, grounds.light), dark: tone(c.color, grounds.dark) };
+    li.style.setProperty("--h-light", c.tones.light); li.style.setProperty("--h-dark", c.tones.dark);
+    const b = document.createElement("button"); b.type = "button"; b.className = "open";
+    b.setAttribute("aria-label", `${c.name}, ${price(c.current_price)}, ${change(c.price_change_percentage_24h).text}`);
+    const em = document.createElement("span"); em.className = "emblem";
+    const im = document.createElement("img"); im.className = "face"; im.alt = ""; im.width = im.height = 192; im.loading = i < 20 ? "eager" : "lazy"; im.decoding = "async"; im.src = c.image;
+    em.append(halo(c), im);
+    const nm = document.createElement("span"); nm.className = "nm"; nm.textContent = c.name;
+    const fig = document.createElement("span"); fig.className = "fig";
+    const px = document.createElement("span"); px.className = "px"; px.textContent = price(c.current_price);
+    const ch = document.createElement("span"); putChange(ch, c.price_change_percentage_24h);
+    fig.append(px, ch); b.append(em, nm, fig);
+    const st = document.createElement("button"); st.type = "button"; st.className = "star on-star"; st.setAttribute("aria-label", "Star " + c.name);
+    const si = svg("svg", { class: "ic", viewBox: "0 0 20 20", "aria-hidden": "true" }); si.append(svg("use", { href: "#s" })); st.append(si);
+    b.onclick = () => open(c); st.onclick = () => star(c);
+    li.append(b, st); Object.assign(c, { li, b, st, find: (c.name + "\n" + c.symbol).toLowerCase() });
+    return li;
+  };
+  const mark = (c) => { const on = String(favs.has(c.id)); c.st.setAttribute("aria-pressed", on); if (cur === c) $("#fav").setAttribute("aria-pressed", on); };
+  const star = (c) => { favs.has(c.id) ? favs.delete(c.id) : favs.add(c.id); store.set(FAVS, JSON.stringify([...favs])); mark(c); if (only && !cur) apply(); };
+  const apply = (fresh) => {
+    const t = q.value.trim().toLowerCase(); let n = 0;
+    for (const c of coins) { const show = (!t || c.find.includes(t)) && (!only || favs.has(c.id)); c.li.hidden = !show; n += show; }
+    $("#clear").hidden = !q.value; $("#search").classList.toggle("has", !!q.value);
+    const bare = only && !t; // no stars yet: a star in an empty halo says it without words
+    empty.hidden = n > 0 || !coins.length; $("#empty-t").hidden = bare; $(".glyph", empty).style.display = bare ? "" : "none";
+    grid.classList.remove("sweeping");
+    if (fresh) { grid.classList.remove("fresh"); void grid.offsetWidth; grid.classList.add("fresh"); }
+  };
+  { const d = polar(U.base, G + TURN * DAY), e = $("#empty-ago"); $("#empty-ring").setAttribute("r", U.base); e.setAttribute("cx", d[0]); e.setAttribute("cy", d[1]); }
+
+  /* ── Open coin. One number p (0 = halo on its emblem, 1 = chart) places everything, so it can turn around at any point. ── */
+  const dlg = $("#coin"), sheet = $("#sheet"), tape = $("#tape"), trace = $("#trace"), seat = $("#seat"), face = $("#face"), idb = $("#id"), read = $("#read"), scrub = $("#scrub");
+  const T = Object.fromEntries(["base", "area", "week", "stem", "ago", "focus"].map((k) => [k, $("." + k, tape)])), late = [...dlg.querySelectorAll(".late")];
+  let cur = null, p = 0, v = 0, goal = 0, raf = 0, last = 0, sc = DAY, M = null;
+
+  const measure = () => { // resting places in the sheet, untouched by the flight's transforms
+    const o = sheet.getBoundingClientRect(), t = trace.getBoundingClientRect(), s = seat.getBoundingClientRect(), k = idb.parentElement.getBoundingClientRect();
+    const rh = num("--read-h"), w = num("--w-line");
+    const lo0 = Math.min(...cur.spark), hi0 = Math.max(...cur.spark), room = Math.max(0, 0.02 * cur.base - (hi0 - lo0)) / 2; // never zoom in past 2%: a stablecoin stays flat
+    const lo = lo0 - room, hi = hi0 + room, floor = t.bottom - o.top, y1 = floor - 28, y0 = t.top - o.top + rh + 8;
+    const y = (x) => lerp(y1, y0, (x - lo) / (hi - lo)), yb = y(cur.base);
+    M = { x0: t.left - o.left, x1: t.right - o.left, top: t.top - o.top + rh, yb, floor: yb - floor, off: cur.spark.map((x) => yb - y(x)), w, k: s.width / (2 * U.logo),
+      cx: s.left - o.left + s.width / 2, cy: s.top - o.top + s.height / 2, s: s.width, idx: k.left - o.left + k.width / 2, idy: idb.offsetTop + k.top - o.top, tint: num("--tint"), dot: num("--dot") };
+  };
+  const draw = () => {
+    const c = cur, o = sheet.getBoundingClientRect(), from = c.li.hidden ? null : $(".face", c.b).getBoundingClientRect(), n0 = $(".nm", c.b), src = n0.getBoundingClientRect();
+    const f = from || { left: o.left + M.cx - M.s / 4, top: o.top + M.cy - M.s / 4, width: M.s / 2 };
+    // the coin
+    const fs = f.width / M.s, S = lerp(fs, 1, p), cx = lerp(f.left - o.left + f.width / 2, M.cx, p), cy = lerp(f.top - o.top + f.width / 2, M.cy, p);
+    face.style.transform = `translate(${f2(cx - S * M.s / 2 - (M.cx - M.s / 2))}px,${f2(cy - S * M.s / 2 - (M.cy - M.s / 2))}px) scale(${S.toFixed(4)})`;
+    const ts = lerp(parseFloat(getComputedStyle(n0).fontSize) / num("--t-open-name"), 1, p);
+    idb.style.transform = p === 1 ? "" : `translate(${f2(lerp((from ? src.left - o.left + src.width / 2 : M.cx) - M.idx, 0, p))}px,${f2(lerp((from ? src.top - o.top : M.idy) - M.idy, 0, p))}px) scale(${ts.toFixed(4)})`;
+    $("#scrim").style.opacity = ease(0, 0.45, p);
+    const la = ease(0.72, 1, p); for (const e of late) e.style.opacity = la;
+    // the tape: a reel of constant curvature around the coin, pulled out leftward at 12 o'clock
+    const k = M.k * S, R = U.base * k, u = ease(0.02, 1, p), go = ease(0.3, 1, p);
+    const X = lerp(cx, M.x1, go), Y = lerp(cy - R, M.yb, go), W = lerp(R * TURN, M.x1 - M.x0, u), a0 = G * (1 - u);
+    const N = (c.off.length - 1) * 6, swell = ease(0.1, 0.85, p), flat = (s) => swell * ease(0, 0.3, 1.3 * u - s); // it leaves the reel as a tape, then swells into a chart
+    const pos = (s, r) => { // r: distance out from the baseline
+      if (s <= u) return [X - (u - s) * W, Y - r];
+      const a = a0 + (s - u) * TURN; return [X + (R + r) * Math.sin(a), Y + R - (R + r) * Math.cos(a)];
+    };
+    const top = (s) => lerp(at(c.off, s) * k, at(M.off, s), flat(s));
+    const a = [], b = [], z = [];
+    for (let i = 0; i <= N; i++) { const s = i / N; a.push(pos(s, top(s))); b.push(pos(s, lerp((U.in - U.base) * k, M.floor, flat(s)))); z.push(pos(s, 0)); }
+    const da = line(a), dz = line(z);
+    T.area.setAttribute("d", da + "L" + line(b.reverse()).slice(1) + "Z"); T.area.style.fillOpacity = lerp(1, M.tint, ease(0.35, 1, p));
+    T.week.setAttribute("d", da); T.week.style.strokeWidth = f2(M.w * ease(0, 0.6, p));
+    T.base.setAttribute("d", dz);
+    // 24 hours ago is also the scrub handle
+    const s = lerp(DAY, sc, p), d = pos(s, top(s));
+    for (const e of [T.ago, T.focus]) { e.setAttribute("cx", f2(d[0])); e.setAttribute("cy", f2(d[1])); } T.focus.setAttribute("r", M.dot + 5); T.ago.setAttribute("r", f2(lerp(4.5 * k, M.dot, p)));
+    T.stem.setAttribute("d", `M${f2(d[0])} ${f2(M.top)}V${f2(Math.max(M.top, d[1] - M.dot))}`); T.stem.style.opacity = la;
+    read.style.transform = `translateX(${f2(clamp(d[0] - M.x0 - read.offsetWidth / 2, 0, M.x1 - M.x0 - read.offsetWidth))}px)`;
+  };
+  const say = () => {
+    const x = at(cur.spark, sc), d = new Date(asof - WEEK * (1 - sc)), when = d.toLocaleDateString("en-US", { weekday: "short" }) + " " + clock(d);
+    read.firstChild.textContent = price(x); read.lastChild.textContent = when; scrub.setAttribute("aria-valuetext", price(x) + ", " + when);
+  };
+  const setScrub = (s) => { sc = s; scrub.value = Math.round(s * (cur.spark.length - 1)); say(); if (!raf) draw(); };
+  const tick = (t) => {
+    const dt = Math.min(0.032, (t - last) / 1000 || 0.016), w = num(goal ? "--spring-in" : "--spring-out"); last = t;
+    // critically damped spring, exact step
+    const x = p - goal, j = v + w * x, e = Math.exp(-w * dt);
+    p = goal + (x + j * dt) * e; v = (v - j * w * dt) * e;
+    if (p > 1 || p < 0) { p = clamp(p); v = 0; }
+    if (Math.abs(p - goal) < 0.004 && Math.abs(v) < 0.1) { p = goal; v = 0; raf = 0; draw(); if (!goal) done(); return; }
+    draw(); raf = requestAnimationFrame(tick);
+  };
+  const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+  const modal = (on) => { main.inert = bar.inert = on; dlg.classList.toggle("leaving", !on); };
+  const done = () => { cancelAnimationFrame(raf); raf = 0; const c = cur; cur = null; p = v = goal = 0; dlg.hidden = true; dlg.style.opacity = ""; c.li.classList.remove("lifted"); if (only) apply(); };
+  const open = (c) => {
+    if (cur === c) { goal = 1; modal(true); dlg.focus({ preventScroll: true }); run(); return; }
+    if (cur) done();
+    cur = c; dlg.setAttribute("aria-label", c.name); dlg.dataset.id = c.id;
+    dlg.style.setProperty("--h-light", c.tones.light); dlg.style.setProperty("--h-dark", c.tones.dark);
+    face.src = c.image; $(".nm", idb).textContent = c.name; $(".px", idb).textContent = price(c.current_price); putChange($(".chg", idb), c.price_change_percentage_24h);
+    $(".tag", idb).textContent = `${c.symbol} #${c.market_cap_rank}`;
+    $("#fav").setAttribute("aria-label", "Star " + c.name); mark(c);
+    const dd = $("#stats").querySelectorAll("dd"); dd[0].textContent = "$" + big(c.market_cap); dd[1].textContent = "$" + big(c.total_volume); dd[2].textContent = big(c.circulating_supply);
+    scrub.max = c.spark.length - 1; dlg.hidden = false; dlg.scrollTop = 0; measure(); sc = DAY; scrub.value = Math.round(DAY * (c.spark.length - 1)); say();
+    c.li.classList.add("lifted"); modal(true); dlg.focus({ preventScroll: true }); goal = 1; v = 0;
+    if (calm.matches) { p = 1; draw(); dlg.animate([{ opacity: 0 }, { opacity: 1 }], 200); } else { p = 0; draw(); run(); }
+  };
+  const close = () => {
+    if (!cur || !goal) return;
+    goal = 0; modal(false); cur.b.focus({ preventScroll: true });
+    if (calm.matches) { const c = cur; c.li.classList.remove("lifted"); dlg.animate([{ opacity: 1 }, { opacity: 0 }], 150).finished.then(() => { if (cur === c && !goal) done(); }); } else run();
+  };
+  $("#shut").onclick = close; $("#fav").onclick = () => star(cur);
+  dlg.addEventListener("click", (e) => { if (!e.target.closest(".trace, button, .stats")) close(); });
+  const fits = () => dlg.scrollHeight <= dlg.clientHeight + 1;
+  for (const k of ["wheel", "touchmove"]) dlg.addEventListener(k, (e) => { if (e.cancelable && !e.ctrlKey && fits()) e.preventDefault(); }, { passive: false }); // the grid behind stays put
+  const drag = (e) => { const r = trace.getBoundingClientRect(), n = cur.spark.length - 1; setScrub(Math.round(clamp((e.clientX - r.left) / r.width) * n) / n); };
+  trace.onpointerdown = (e) => { if (e.button) return; trace.setPointerCapture(e.pointerId); drag(e); };
+  trace.onpointermove = (e) => { if (cur && goal && (e.pointerType === "mouse" || trace.hasPointerCapture(e.pointerId))) drag(e); };
+  trace.onpointerleave = (e) => { if (cur && e.pointerType === "mouse") setScrub(DAY); };
+  scrub.oninput = () => setScrub(scrub.value / scrub.max);
+  addEventListener("resize", () => { if (cur) { measure(); if (!raf) draw(); } });
+
+  /* ── Bar ── */
+  q.oninput = () => { apply(); scrollTo(0, 0); };
+  $("#clear").onclick = () => { q.value = ""; apply(); q.focus(); };
+  $("#only").onclick = (e) => { only = !only; e.currentTarget.setAttribute("aria-pressed", only); scrollTo(0, 0); apply(true); };
+  const themed = () => { const d = root.dataset.theme === "dark"; $("#theme").setAttribute("aria-pressed", d); $("meta[name=theme-color]").content = getComputedStyle(root).getPropertyValue("--ground").trim(); };
+  $("#theme").onclick = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; store.set(THEME, root.dataset.theme); themed(); };
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => { if (!store.get(THEME)) { root.dataset.theme = e.matches ? "dark" : "light"; themed(); } });
+  addEventListener("storage", (e) => { if (e.key === FAVS) { readFavs(); coins.forEach(mark); if (!cur) apply(); } });
+  addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      if (cur && goal) { e.preventDefault(); close(); }
+      else if (q.value || document.activeElement === q) { q.value = ""; apply(); q.blur(); }
+    } else if (e.key === "/" && !e.metaKey && !e.ctrlKey && !e.altKey && document.activeElement !== q && !(cur && goal)) { e.preventDefault(); q.focus(); q.select(); }
+  });
+  themed();
+
+  /* ── Load ── */
+  let asof = Date.now();
+  fetch("../assets/coins.json").then((r) => r.json()).then((list) => {
+    coins = list; asof = Math.max(...list.map((c) => +new Date(c.last_updated)));
+    const t = $("#asof"), d = new Date(asof); t.dateTime = d.toISOString(); t.textContent = clock(d);
+    if (!calm.matches && !document.hidden) { grid.classList.add("sweeping"); setTimeout(() => grid.classList.remove("sweeping"), 1190); }
+    grid.append(...list.map(make)); coins.forEach(mark);
+  }).catch(() => { empty.hidden = false; });
+})();
+</script>
+</body>
+</html>

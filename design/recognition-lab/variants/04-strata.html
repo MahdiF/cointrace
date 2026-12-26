@@ -1,0 +1,739 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cointrace</title>
+<meta name="theme-color" content="#e2f0f5">
+<script>
+  // Theme before first paint: saved choice, else the system's.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("cointrace-lab2-theme-strata"); } catch (e) {}
+    if (t !== "dark" && t !== "light") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&display=swap">
+<style>
+  :root {
+    /* Sky and brand. Band colors come from the coins: see the BANDS section of the script. */
+    --ground: #e2f0f5;
+    --fg: #0e0f11;
+    --fg-soft: #465158;
+    --void: #cbdfe7;            /* the empty layer */
+    --cyan: #78e9ff;
+    --disc: #0e0f11;            /* the mark's front disc, and "now" on an open coin */
+    --disc-rim: #ffffff;
+    --ink-dark: #0e0f11;
+    --ink-light: #ffffff;
+
+    /* How a coin's color becomes a band (OKLCH lightness: out = slope * in, above a floor) */
+    --tone-slope: 1;
+    --tone-floor: 0;            /* lightness no layer goes below */
+    --tone-chroma: 1;
+    --tone-warm: 0;             /* degrees yellows lean to orange as they deepen, so they never go olive */
+    --aa: 4.52;
+    --apart: 0.125;             /* least OKLab distance between two touching layers */
+
+    /* Type */
+    --font: "Archivo", "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", system-ui, sans-serif;
+    --wide: 112%;
+    --w-big: 750;
+    --w-small: 600;
+    --t-big: 34px;  --l-big: 38px;
+    --t-long: 21px; --l-long: 25px;
+    --t-small: 15px; --l-small: 20px;
+    --t-stat: 22px; --l-stat: 28px;
+    --t-tick: 13px;
+    --track: -0.02em;
+
+    /* Geometry the script reads (px) */
+    --col: 880px;
+    --pad: 32px;
+    --logo: 84px;
+    --ring: 4px;
+    --gap: 24px;
+    --top: 12px;                /* baseline to logo */
+    --clear: 11px;              /* a ridge never comes closer than this to the layer above's logo or text */
+    --pitch: 120px;
+    --pitch-max: 145px;
+    --thin: 30px;               /* a layer is never cut thinner than this */
+    --amp: 128px;               /* soft cap: calm weeks look calm, wild ones approach it */
+    --knee: 6;                  /* % range that reaches half of the cap */
+    --amp-open: 210px;
+    --knee-open: 5;
+    --clear-open: 74px;         /* room for the readout above an open ridge */
+    --tail: 56px;               /* the last price runs level to the edge of the screen */
+    --axis: 34px;
+    --sky: 124px;
+    --bar: 72px;
+    --sun-gap: 30px;
+    --foot: 104px;              /* the last layer runs on below its text */
+
+    --ago: 18px;
+    --hit: 44px;
+
+    /* Motion */
+    --out: cubic-bezier(0.23, 1, 0.32, 1);
+    --press: 160ms;
+    --grow: 280ms;
+    --enter: 200ms;
+    --exit: 110ms;
+  }
+  :root[data-theme="dark"] {
+    --ground: #0a111d;
+    --fg: #f1f5f7;
+    --fg-soft: #a3b1bb;
+    --void: #18222f;
+    --disc: #f1f5f7;
+    --disc-rim: #0e0f11;
+    --tone-slope: 0.87;
+    --tone-floor: 0.265;
+    --tone-chroma: 0.96;
+    --tone-warm: 9;
+    --apart: 0.105;
+  }
+  @media (max-width: 1099px) {
+    :root { --t-big: 28px; --l-big: 32px; --t-long: 19px; --l-long: 23px; --logo: 76px; --gap: 20px; --tail: 44px; --amp-open: 180px; }
+  }
+  @media (max-width: 679px) {
+    :root {
+      --wide: 106%; --t-big: 21px; --l-big: 26px; --t-long: 17px; --l-long: 20px; --t-small: 14px; --t-stat: 18px; --l-stat: 24px;
+      --pad: 18px; --logo: 60px; --gap: 16px; --top: 11px; --clear: 10px; --pitch: 97px; --pitch-max: 114px; --thin: 24px;
+      --amp: 78px; --amp-open: 132px; --clear-open: 66px; --tail: 28px; --axis: 32px;
+      --sky: 108px; --bar: 64px; --sun-gap: 22px; --ago: 16px;
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--ground); color-scheme: light; -webkit-text-size-adjust: 100%; }
+  html[data-theme="dark"] { color-scheme: dark; }
+  body {
+    margin: 0; min-height: 100dvh; overflow-x: clip;
+    background: var(--ground); color: var(--fg);
+    font: var(--w-small) var(--t-small)/var(--l-small) var(--font); font-stretch: var(--wide);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+    --edge: max(var(--pad), (100% - var(--col)) / 2);
+  }
+  button, input { font: inherit; font-stretch: inherit; font-variant-numeric: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; border-radius: 0; }
+  button { cursor: pointer; touch-action: manipulation; }
+  :focus { outline: none; }
+  :focus-visible { outline: 3px solid currentColor; outline-offset: -3px; border-radius: 50%; }
+  [hidden] { display: none !important; }
+  .big { font-size: var(--t-big); line-height: var(--l-big); font-weight: var(--w-big); letter-spacing: var(--track); }
+
+  /* ── The sky ── */
+  .sky {
+    position: sticky; top: calc(var(--bar) - var(--sky)); z-index: 5; height: var(--sky);
+    padding: calc(var(--sky) - var(--bar)) var(--edge) 0; background: var(--ground);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: var(--gap); margin: 0; }
+  .sun { width: var(--logo); height: var(--logo); display: block; flex: none; margin: -20px 0; transform-origin: left; transition: transform var(--enter) var(--out); }
+  .brand > span { display: block; transform-origin: left; transition: transform var(--enter) var(--out); }
+  .brand b { display: block; }
+  .brand time { display: block; font-size: var(--t-small); line-height: var(--l-small); font-weight: var(--w-small); color: var(--fg-soft); letter-spacing: 0; transition: opacity var(--enter) var(--out); }
+  .stuck .sun { transform: scale(0.6); }
+  .stuck .brand > span { transform: translateX(calc(var(--logo) * -0.4 - var(--gap) * 0.35)) scale(0.78); }
+
+  .tools { display: flex; align-items: center; margin-right: -11px; }
+  .tool { width: var(--hit); height: var(--hit); display: grid; place-items: center; transition: transform var(--press) var(--out); }
+  .tool svg, .star svg { width: 22px; height: 22px; display: block; }
+  .tool[aria-pressed="true"] .star-shape, .star[aria-pressed="true"] .star-shape { fill: currentColor; }
+  .tool:active, .star:active { transform: scale(0.97); }
+
+  .search { position: relative; display: flex; align-items: center; height: var(--hit); width: 212px; margin-right: 10px; cursor: text; }
+  .search > svg { position: absolute; left: 0; width: 22px; height: 22px; pointer-events: none; }
+  .search input { width: 100%; height: 100%; padding: 0 var(--hit) 0 34px; font-size: 17px; caret-color: currentColor; appearance: none; -webkit-appearance: none; }
+  .search input:focus-visible { outline: none; }
+  .search input::-webkit-search-cancel-button { display: none; }
+  .search input::placeholder { color: var(--fg-soft); opacity: 1; }
+  .search::before, .search::after { content: ""; position: absolute; left: 0; right: 0; bottom: 2px; height: 2px; background: var(--fg); }
+  .search::before { opacity: 0.22; }
+  .search::after { height: 3px; transform: scaleX(0); transform-origin: left; transition: transform var(--enter) var(--out); }
+  .search:focus-within::after { transform: none; }
+  .search .clear { position: absolute; right: -11px; top: 0; }
+
+  @media (max-width: 679px) {
+    .search { width: var(--hit); margin: 0; }
+    .search > svg { left: 11px; }
+    .search input { padding-left: 46px; }
+    .search::before { display: none; }
+    .search:not(:focus-within):not(.has) input { padding: 0; opacity: 0; cursor: pointer; }
+    .search:focus-within, .search.has { position: absolute; z-index: 1; left: calc(var(--pad) - 11px); right: calc(var(--pad) - 11px + 2 * var(--hit)); width: auto; background: var(--ground); }
+    .search:focus-within .clear, .search.has .clear { right: 0; }
+    .sky:has(.search:focus-within, .search.has) .brand { visibility: hidden; }
+    .search::after { left: 11px; right: 8px; }
+  }
+
+  /* ── The layers ── */
+  .field { position: relative; overflow: clip; }
+  .rows { list-style: none; margin: 0; padding: 0; position: relative; }
+  .row { position: absolute; left: 0; right: 0; top: 0; height: var(--h); color: var(--ink); pointer-events: none; transition: transform var(--grow) var(--out); }
+  .snap .row, .snap .row * { transition: none !important; }
+  .row.gone { visibility: hidden; }
+  .row.gone * { visibility: hidden !important; }
+  .mass { position: absolute; left: 0; right: 0; top: 0; height: var(--fill); background: var(--band); }
+  .ridge { position: absolute; left: 0; top: 0; width: 100%; height: 1px; overflow: visible; display: block; }
+  .ridge path { transform: scaleY(var(--k)); transform-origin: 0 0; transition: transform var(--grow) var(--out); vector-effect: non-scaling-stroke; }
+  .ridge .cut { fill: var(--band); }
+  .ridge .grab { fill: transparent; stroke: transparent; stroke-width: 56; }
+  .open .grab { pointer-events: all; cursor: crosshair; touch-action: pan-y; }
+
+  .body { transition: transform var(--grow) var(--out); }
+  .open .body { transform: translateY(var(--axis)); }
+  .hit { position: absolute; left: 0; top: 0; width: 100%; height: var(--h); text-align: left; pointer-events: auto; scroll-margin: 160px 0 110px; }
+  .open .hit { height: calc(var(--ch) + var(--top) * 2); }
+  .in {
+    position: absolute; left: var(--edge); right: calc(var(--edge) + var(--hit) + 4px); top: var(--top);
+    display: grid; grid-template-columns: var(--logo) minmax(0, 1fr) auto; column-gap: var(--gap); align-items: center;
+    transform-origin: left center; transition: transform var(--press) var(--out);
+  }
+  .hit:active .in { transform: scale(0.97); }
+  .hit:focus-visible { outline: none; }
+  .hit:focus-visible .coin { outline: 4px solid var(--ink); outline-offset: 7px; }  /* a second ring, and the name underlined: neither can be cut by the ridge below */
+  .hit:focus-visible .name { text-decoration: underline 3px; text-underline-offset: 5px; text-decoration-skip-ink: none; }
+  .coin { width: var(--logo); height: var(--logo); display: block; border-radius: 50%; box-shadow: 0 0 0 var(--ring) var(--rim); background: var(--rim); transition: transform var(--enter) var(--out); }
+  .id, .val { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; }
+  .val { align-items: flex-end; }
+  .name { max-width: 100%; white-space: nowrap; }
+  .long .name { white-space: normal; text-wrap: balance; font-size: var(--t-long); line-height: var(--l-long); letter-spacing: -0.01em; }
+  .sym:empty { display: none; }
+  .sub { display: flex; gap: 10px; text-transform: uppercase; white-space: nowrap; }
+  .price { white-space: nowrap; }
+  .chg { display: flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+  .chg i { width: 11px; height: 9px; background: currentColor; clip-path: polygon(50% 0, 100% 100%, 0 100%); }
+  .chg.down i { clip-path: polygon(0 0, 100% 0, 50% 100%); }
+  .chg.flat i { height: 3px; clip-path: none; transform: translateY(-4px); }
+  .star { position: absolute; right: calc(var(--edge) - 11px); top: calc(var(--top) + var(--ch) / 2 - var(--hit) / 2); width: var(--hit); height: var(--hit); display: grid; place-items: center; pointer-events: auto; transition: transform var(--press) var(--out); }
+
+  .stats {
+    position: absolute; left: calc(var(--edge) + var(--logo) + var(--gap)); right: var(--edge); top: calc(var(--top) + var(--ch) + 18px);
+    margin: 0; display: flex; gap: 48px; opacity: 0; visibility: hidden; transition: opacity var(--exit) var(--out), visibility 0s var(--exit);
+  }
+  .open .stats { opacity: 1; visibility: visible; transition: opacity var(--enter) var(--out) 60ms, visibility 0s; }
+  .stats dd { margin: 0; font-size: var(--t-stat); line-height: var(--l-stat); font-weight: var(--w-big); letter-spacing: -0.01em; white-space: nowrap; }
+
+  @media (max-width: 679px) {
+    .in { grid-template-columns: var(--logo) minmax(0, 1fr); }
+    .id, .val { grid-column: 2; }
+    .coin { grid-row: 1 / 3; }
+    .id { align-self: end; flex-flow: row wrap; align-items: baseline; column-gap: 8px; height: var(--l-big); overflow: hidden; } /* the symbol steps out when the name needs the line */
+    .long .id { height: auto; }
+    .long .sub { display: none; }
+    .open .id { height: auto; }
+    .long.open .sub { display: contents; }
+    .val { align-self: start; flex-direction: row; align-items: baseline; justify-content: flex-start; gap: 10px; }
+    .sub { display: contents; }
+    .sym, .rank { text-transform: uppercase; white-space: nowrap; }
+    .stats { left: var(--pad); right: var(--pad); display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: 0; }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .hit:hover .coin { transform: scale(1.06); }
+    .tool:hover svg, .star:hover svg { transform: scale(1.12); }
+    .tool svg, .star svg { transition: transform var(--enter) var(--out); }
+  }
+
+  /* ── The open layer: its two discs, its days, its readout ── */
+  .scrub { position: absolute; left: 0; top: 0; width: 1px; height: 1px; opacity: 0; visibility: hidden; pointer-events: none; }
+  .open .scrub { visibility: visible; }
+  .over { position: absolute; left: 0; top: 0; width: 100%; height: 0; pointer-events: none; color: var(--ink); }
+  .over > * { position: absolute; left: 0; top: 0; }
+  .disc { width: var(--ago); height: var(--ago); margin: calc(var(--ago) / -2) 0 0 calc(var(--ago) / -2); border-radius: 50%; }
+  .disc.ago { background: var(--cyan); box-shadow: 0 0 0 3px var(--ink-dark); }
+  .disc.now { background: var(--disc); box-shadow: 0 0 0 3px var(--disc-rim); }
+  .days { width: 100%; }
+  .days span { position: absolute; top: 8px; font-size: var(--t-tick); line-height: 18px; transform: translateX(-50%); }
+  .days i { position: absolute; top: 4px; width: 2px; height: 24px; margin-left: -1px; background: var(--ink); opacity: 0.35; }
+  .stem { width: 2px; height: 100px; margin-left: -1px; background: var(--ink); transform-origin: top; }
+  .dot { width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%; background: var(--band); box-shadow: 0 0 0 3px var(--ink); }
+  .kb .dot { outline: 3px solid var(--band); outline-offset: 3px; box-shadow: 0 0 0 3px var(--ink), 0 0 0 9px var(--ink); }
+  .plate { padding: 6px 12px 7px; border-radius: 10px; background: var(--ink); color: var(--band); box-shadow: 0 0 0 2px var(--band); white-space: nowrap; text-align: center; font-size: var(--t-tick); line-height: 17px; }
+  .plate b { display: block; font-size: 18px; line-height: 21px; font-weight: var(--w-big); }
+
+  /* ── Nothing found: an empty layer with a level edge ── */
+  .none { position: absolute; left: 0; right: 0; top: 0; min-height: 100vh; background: var(--void); }
+  .none div { display: flex; align-items: center; gap: var(--gap); padding: calc(var(--top) + 8px) var(--edge); }
+  .none svg { width: var(--logo); height: var(--logo); flex: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .row, .body, .ridge path, .in, .coin, .tool, .star, .sun, .brand > span, .search::after, .tool svg, .star svg { transition: none; }
+    .tool:active, .star:active { transform: none; opacity: 0.7; }
+    .hit:active .in { transform: none; }
+    .hit:hover .coin, .tool:hover svg, .star:hover svg { transform: none; }
+  }
+</style>
+</head>
+<body>
+<header class="sky" id="sky">
+  <h1 class="brand">
+    <svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="15.2" cy="15.2" r="8.3" fill="var(--cyan)"/><circle cx="9.4" cy="9.4" r="9.4" fill="var(--disc)"/></svg>
+    <span><b class="big">Cointrace</b><time id="time"></time></span>
+  </h1>
+  <div class="tools">
+    <div class="search" id="search">
+      <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="9.5" cy="9.5" r="6.3"/><path d="m14.4 14.4 5 5"/></svg>
+      <input id="q" type="search" placeholder="Search" aria-label="Search coins" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+      <button class="tool clear" id="clear" type="button" aria-label="Clear search" hidden><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="m6 6 10 10m0-10L6 16"/></svg></button>
+    </div>
+    <button class="tool" id="fav" type="button" aria-pressed="false" aria-label="Starred only"><svg viewBox="0 0 22 22" aria-hidden="true"><path class="star-shape" d="m11 2.4 2.6 5.5 6 .8-4.4 4.2 1.1 6L11 16l-5.3 2.9 1.1-6L2.4 8.7l6-.8z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></button>
+    <button class="tool" id="theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><circle cx="11" cy="11" r="8.2"/><path d="M11 2.8a8.2 8.2 0 0 1 0 16.4z" fill="currentColor"/></svg></button>
+  </div>
+</header>
+
+<main class="field" id="field">
+  <ol class="rows snap" id="rows" aria-label="Top 100 coins"></ol>
+  <div class="none" id="none" role="status" hidden><div><svg viewBox="0 0 80 80" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><circle cx="51.5" cy="51.5" r="26"/><circle cx="31" cy="31" r="29" fill="var(--void)"/></svg><span class="big">No trace</span></div></div>
+</main>
+
+<template id="tpl">
+  <li class="row">
+    <svg class="ridge" aria-hidden="true"><path class="cut"/><path class="grab"/></svg>
+    <div class="mass"></div>
+    <div class="body">
+      <button class="hit" type="button" aria-expanded="false"><span class="in">
+        <img class="coin" alt="" width="80" height="80" loading="lazy" decoding="async">
+        <span class="id"><span class="name big"></span><span class="sub"><span class="sym"></span><span class="rank"></span></span></span>
+        <span class="val"><span class="price big"></span><span class="chg"><i></i><span></span></span></span>
+      </span></button>
+      <button class="star" type="button" aria-pressed="false"><svg viewBox="0 0 22 22" aria-hidden="true"><path class="star-shape" d="m11 2.4 2.6 5.5 6 .8-4.4 4.2 1.1 6L11 16l-5.3 2.9 1.1-6L2.4 8.7l6-.8z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></button>
+      <dl class="stats"><div><dt>Cap</dt><dd></dd></div><div><dt>Volume</dt><dd></dd></div><div><dt>Supply</dt><dd></dd></div></dl>
+    </div>
+    <input class="scrub" type="range" min="0" step="1">
+  </li>
+</template>
+
+<script>
+/*PURE-START*/
+// ── BANDS: a coin's color → a flat layer. All rules, no per-coin exceptions. ──
+const lin = (c) => c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+const gam = (c) => c <= 0.0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - 0.055;
+const parse = (h) => [1, 3, 5].map((i) => lin(parseInt(h.slice(i, i + 2), 16) / 255));
+const lum = (rgb) => 0.2126 * rgb[0] + 0.7152 * rgb[1] + 0.0722 * rgb[2];
+const contrast = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+function toLab([r, g, b]) {
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b), m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b), s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
+}
+function fromLab([L, a, b]) {
+  const l = (L + 0.3963377774 * a + 0.2158037573 * b) ** 3, m = (L - 0.1055613458 * a - 0.0638541728 * b) ** 3, s = (L - 0.0894841775 * a - 1.291485548 * b) ** 3;
+  return [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * s];
+}
+// LCH → sRGB, giving up chroma (never lightness or hue) until it fits; quantized to what the screen really shows.
+function solid(L, C, H) {
+  let rgb;
+  for (let c = C; ; c -= 0.004) {
+    const k = Math.max(0, c);
+    rgb = fromLab([L, k * Math.cos(H), k * Math.sin(H)]);
+    if (k === 0 || rgb.every((v) => v > -0.0005 && v < 1.0005)) break;
+  }
+  const hex = "#" + rgb.map((v) => Math.round(gam(Math.max(0, Math.min(1, v))) * 255).toString(16).padStart(2, "0")).join("");
+  const q = parse(hex);
+  return { hex, rgb: q, lab: toLab(q), L };
+}
+const apart = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+// The coin's tone in this theme: hue and chroma stay, lightness follows the theme's curve.
+function tone(coin, T) {
+  const [l, a, b] = toLab(parse(coin.color)), C = Math.hypot(a, b) * T.chroma;
+  let H = Math.atan2(b, a);
+  const deg = H * 180 / Math.PI;
+  if (C > 0.05 && deg > 62 && deg < 118) H -= T.warm * Math.sin((deg - 62) / 56 * Math.PI) * Math.PI / 180;
+  return { L: Math.max(T.floor, T.slope * l), C, H, on: coin.on.toUpperCase() === "#FFFFFF" ? "light" : "dark" };
+}
+// Give the tone an ink that reads. The coin's own `on` is kept while a small shift in lightness is enough;
+// past that the other ink keeps the color truer.
+function ink(t, L, T) {
+  const reach = (which) => {
+    const i = T[which], dir = which === "light" ? -0.005 : 0.005;
+    let c = solid(L, t.C, t.H), n = 0;
+    while (contrast(c.rgb, parse(i)) < T.aa && n < 160) c = solid(L + dir * ++n, t.C, t.H);
+    return { ...c, ink: i, moved: n * 0.005 };
+  };
+  const own = reach(t.on);
+  if (own.moved <= 0.06) return own;
+  const other = reach(t.on === "light" ? "dark" : "light");
+  return other.moved < own.moved ? other : own;
+}
+// Walk down the page. A layer too close to the one above steps in lightness, by the least that parts them.
+function bands(coins, ground, T) {
+  let above = toLab(parse(ground));
+  return coins.map((coin) => {
+    const t = tone(coin, T), up = t.L < 0.42 ? 1 : -1;
+    let best = null;
+    for (let s = 0; s <= 0.3 && !best; s += 0.01) for (const d of s ? [up, -up] : [1]) {
+      const L = t.L + s * d;
+      if (L < 0.2 || L > 0.95) continue;
+      const c = ink(t, L, T);
+      if (apart(c.lab, above) >= T.apart) { best = c; break; }
+    }
+    best = best || ink(t, t.L, T);
+    above = best.lab;
+    return best;
+  });
+}
+
+// ── RIDGES ──
+// The week plus now, 4h apart. The point 24 hours ago takes its value from the 24h change itself, so the
+// cyan disc can never disagree with the signed number.
+function shape(coin, w, tail) {
+  const v = coin.spark.concat(coin.current_price), n = v.length;
+  const day = n - 1 - Math.max(1, Math.round((n - 1) / 7));
+  v[day] = coin.current_price / (1 + (coin.price_change_percentage_24h || 0) / 100);
+  const lo = Math.min(...v), hi = Math.max(...v), pct = (hi / lo - 1) * 100;
+  const h = v.map((x) => hi > lo ? (x - lo) / (hi - lo) : 0);
+  const x1 = w - tail, step = x1 / (n - 1), xs = h.map((_, i) => i * step);
+  const s = [], m = new Array(n).fill(0); // monotone cubic: smooth, never past a real price
+  for (let i = 0; i < n - 1; i++) s.push((h[i + 1] - h[i]) / step);
+  for (let i = 1; i < n - 1; i++) if (s[i - 1] * s[i] > 0) m[i] = 2 * s[i - 1] * s[i] / (s[i - 1] + s[i]);
+  return { v, n, day, pct, h, m, xs, x1, step };
+}
+const soft = (pct, cap, knee) => cap * pct / (pct + knee);
+function heightAt(S, x) {
+  const f = Math.max(0, Math.min(S.n - 1, x / S.step)), i = Math.min(S.n - 2, Math.floor(f));
+  return S.h[i] + (S.h[i + 1] - S.h[i]) * (f - i);
+}
+const N = (x) => Math.round(x * 100) / 100;
+function ridge(S, w) { // drawn 100 units tall; CSS scaleY gives it its height
+  const y = (h) => N(-h * 100), t = S.step / 3;
+  let d = `M0 ${y(S.h[0])}`;
+  for (let i = 0; i < S.n - 1; i++) d += `C${N(S.xs[i] + t)} ${y(S.h[i] + S.m[i] * t)} ${N(S.xs[i + 1] - t)} ${y(S.h[i + 1] - S.m[i + 1] * t)} ${N(S.xs[i + 1])} ${y(S.h[i + 1])}`;
+  return d + `H${w}V40H0Z`;
+}
+// The least drop from one layer to the next: the lower ridge clears every logo and word above it,
+// and leaves the upper layer some body everywhere.
+function drop(up, upAmp, boxes, S, amp, clear, side, thin, w) {
+  let need = 0;
+  for (const b of boxes) for (let x = b.x0 - side; x <= b.x1 + side; x += 4) { // fine steps: a phone's spikes are narrow
+    need = Math.max(need, b.y1 + clear + amp * heightAt(S, x));
+  }
+  for (let x = 0; x <= w; x += 16) need = Math.max(need, amp * heightAt(S, x) - upAmp * heightAt(up, x) + thin);
+  return Math.ceil(need);
+}
+
+function fmtPrice(p) {
+  if (!(p > 0)) return "$0.00";
+  const d = p >= 999.995 ? 0 : p >= 0.99995 ? 2 : p >= 0.01 ? 4 : 2 - Math.floor(Math.log10(p));
+  return "$" + p.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+const flat = (c) => Math.abs(c || 0) < 0.005;
+const fmtChange = (c) => (flat(c) ? "\u00b1" : c > 0 ? "+" : "\u2212") + Math.abs(c || 0).toFixed(2) + "%";
+const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumSignificantDigits: 3 });
+const fmtBig = (n) => n > 0 ? compact.format(n) : "\u2013";
+/*PURE-END*/
+
+(function () {
+  "use strict";
+  const root = document.documentElement, $ = (id) => document.getElementById(id);
+  const list = $("rows"), q = $("q"), favBtn = $("fav"), none = $("none"), sky = $("sky");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  };
+  const FAVS = "cointrace-lab2-favs", THEME = "cointrace-lab2-theme-strata";
+  let favs = new Set();
+  try { const a = JSON.parse(store.get(FAVS) || "[]"); if (Array.isArray(a)) favs = new Set(a.filter((x) => typeof x === "string")); } catch {}
+
+  let G = {}, T = {}, rows = [], shown = [], favOnly = false, active = null;
+  const byId = new Map();
+
+  function tokens() {
+    const cs = getComputedStyle(root), raw = (k) => cs.getPropertyValue(k).trim(), px = (k) => parseFloat(raw(k));
+    G = { w: list.clientWidth || root.clientWidth };
+    for (const k of ["ring", "top", "clear", "pitch", "pitch-max", "thin", "amp", "knee", "amp-open", "knee-open", "clear-open", "tail", "axis", "sky", "bar", "sun-gap", "foot", "ago"]) G[k] = px("--" + k);
+    T = { floor: px("--tone-floor"), slope: px("--tone-slope"), chroma: px("--tone-chroma"), warm: px("--tone-warm"), aa: px("--aa"), apart: px("--apart"), dark: raw("--ink-dark"), light: raw("--ink-light"), ground: raw("--ground") };
+  }
+
+  // ── Color ──
+  function paint() {
+    bands(shown.map((r) => r.c), T.ground, T).forEach((b, i) => {
+      const s = shown[i].li.style;
+      s.setProperty("--band", b.hex); s.setProperty("--ink", b.ink); s.setProperty("--rim", b.ink);
+    });
+    document.querySelector('meta[name="theme-color"]').content = T.ground;
+  }
+  function setTheme(t) { root.dataset.theme = t; tokens(); paint(); }
+  $("theme").addEventListener("click", () => { setTheme(root.dataset.theme === "dark" ? "light" : "dark"); store.set(THEME, root.dataset.theme); });
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => { if (!store.get(THEME)) setTheme(e.matches ? "dark" : "light"); });
+
+  // ── Rows ──
+  const tpl = $("tpl");
+  function build(coins) {
+    const frag = document.createDocumentFragment();
+    coins.forEach((c, i) => {
+      const li = tpl.content.firstElementChild.cloneNode(true), $1 = (s) => li.querySelector(s);
+      const r = { id: c.id, c, li, at: Date.parse(c.last_updated), find: (c.name + " " + c.symbol).toLowerCase(), cut: $1(".cut"), grab: $1(".grab"), hit: $1(".hit"), in: $1(".in"), coin: $1(".coin"), idEl: $1(".id"), name: $1(".name"), sub: $1(".sub"), price: $1(".price"), chg: $1(".chg"), star: $1(".star"), stats: $1(".stats"), scrub: $1(".scrub") };
+      const chg = c.price_change_percentage_24h || 0, sym = c.symbol.toUpperCase();
+      li.dataset.id = c.id;
+      if (i < 8) r.coin.loading = "eager";
+      r.coin.src = c.image;
+      r.name.textContent = c.name;
+      $1(".sym").textContent = sym === c.name.toUpperCase() ? "" : sym; $1(".rank").textContent = "#" + c.market_cap_rank;
+      r.price.textContent = fmtPrice(c.current_price);
+      r.chg.lastElementChild.textContent = fmtChange(chg);
+      r.chg.classList.add(flat(chg) ? "flat" : chg > 0 ? "up" : "down");
+      r.hit.setAttribute("aria-label", `${c.name}, ${sym}, rank ${c.market_cap_rank}, ${fmtPrice(c.current_price)}, ${fmtChange(chg)} in 24 hours`);
+      r.scrub.max = c.spark.length; r.scrub.setAttribute("aria-label", c.name + ", 7-day price");
+      const dd = li.querySelectorAll("dd");
+      dd[0].textContent = "$" + fmtBig(c.market_cap); dd[1].textContent = c.total_volume > 0 ? "$" + fmtBig(c.total_volume) : "\u2013"; dd[2].textContent = fmtBig(c.circulating_supply);
+      markStar(r);
+      rows.push(r); byId.set(c.id, r); frag.append(li);
+    });
+    list.append(frag);
+  }
+  function markStar(r) {
+    const on = favs.has(r.id);
+    r.star.setAttribute("aria-pressed", String(on));
+    r.star.setAttribute("aria-label", (on ? "Unstar " : "Star ") + r.c.name);
+  }
+
+  // ── Geometry: read every box once, at rest ──
+  function measure() {
+    tokens();
+    for (const r of rows) r.li.classList.remove("long");
+    const long = rows.map((r) => r.name.offsetWidth >= r.idEl.clientWidth && r.name.scrollWidth > r.idEl.clientWidth + 1);
+    rows.forEach((r, i) => r.li.classList.toggle("long", long[i]));
+    for (const r of rows) {
+      const o = r.li.getBoundingClientRect(), box = (el, p = 0) => { const b = el.getBoundingClientRect(); return { x0: b.left - o.left - p, x1: b.right - o.left + p, y0: b.top - o.top - p, y1: b.bottom - o.top + p }; };
+      const inn = r.in.getBoundingClientRect(), idb = box(r.idEl);
+      r.ch = r.rest = Math.round(inn.height);
+      r.boxes = [box(r.coin, G.ring), box(r.name), box(r.price), box(r.chg)];
+      for (const e of r.sub.children) { const b = box(e); if (b.x1 > b.x0 && b.y1 <= idb.y1 + 2) r.boxes.push(b); } // a wrapped symbol is out of sight
+      const sx = box(r.star), mid = G.top + r.ch / 2;
+      r.boxes.push({ x0: sx.x0 + 11, x1: sx.x1 - 11, y0: mid - 11, y1: mid + 11 });
+      const st = box(r.stats); r.statH = Math.round(st.y1 - st.y0); r.statX = [st.x0, st.x1];
+      r.S = shape(r.c, G.w, G.tail);
+    }
+    for (const r of rows) {
+      r.li.style.setProperty("--ch", r.ch + "px");
+      const d = ridge(r.S, G.w);
+      r.cut.setAttribute("d", d); r.grab.setAttribute("d", d);
+    }
+  }
+
+  // Resting heights, top to bottom. A wild week gets a deeper layer; past the limit its ridge gives way instead.
+  function settle() {
+    shown.forEach((r, i) => {
+      r.amp = soft(r.S.pct, G.amp, G.knee) * (i ? 1 : 1.2); // the first ridge has only sky above it
+      const p = shown[i - 1];
+      if (!p) { r.gap = 0; return; }
+      const need = () => drop(p.S, p.amp, p.boxes, r.S, r.amp, G.clear, 10, G.thin, G.w);
+      const floor = Math.max(...p.boxes.map((b) => b.y1)) + G.clear, cap = Math.max(G["pitch-max"], floor + 26);
+      r.gap = need();
+      while (r.gap > cap && r.amp > 6) { r.amp *= 0.94; r.gap = need(); }
+      r.gap = Math.max(G.pitch, r.gap);
+    });
+  }
+  function place() {
+    const a = byId.get(active);
+    let y = 0;
+    shown.forEach((r, i) => {
+      const p = shown[i - 1], open = r === a;
+      r.k = open ? Math.max(r.amp, soft(r.S.pct, G["amp-open"], G["knee-open"])) : r.amp;
+      if (!p) y = Math.round(open ? Math.max(r.amp + G["sun-gap"], r.k + G["clear-open"]) : r.amp + G["sun-gap"]);
+      else if (open) y += Math.max(r.gap, drop(p.S, p.k, p.boxes, r.S, r.k, G["clear-open"], 64, G.thin, G.w));
+      else if (p === a) {
+        const sunk = p.boxes.map((b) => ({ ...b, y1: b.y1 + G.axis }));
+        sunk.push({ x0: p.statX[0], x1: p.statX[1], y1: G.axis + G.top + p.ch + 18 + p.statH });
+        y += Math.max(r.gap, drop(p.S, p.k, sunk, r.S, r.k, G.clear + 10, 10, G.thin, G.w));
+      } else y += r.gap;
+      r.y = y;
+    });
+    const last = shown[shown.length - 1];
+    let end = 0;
+    if (last) {
+      end = last.y + G.top + last.ch + G.foot + (last === a ? G.axis + 18 + last.statH : 0);
+      end = Math.max(end, innerHeight - G.sky);
+    }
+    shown.forEach((r, i) => {
+      const h = (shown[i + 1] ? shown[i + 1].y : r.y + G.top * 2 + r.ch) - r.y, s = r.li.style;
+      s.transform = `translateY(${r.y}px)`;
+      s.setProperty("--h", h + "px");
+      s.setProperty("--fill", (shown[i + 1] ? h + 640 : end - r.y + 800) + "px");
+      s.setProperty("--k", N(r.k) / 100);
+    });
+    list.style.height = (last ? end : innerHeight - G.sky) + "px";
+  }
+
+  function snap(fn) { list.classList.add("snap"); fn(); void list.offsetHeight; requestAnimationFrame(() => list.classList.remove("snap")); }
+
+  // ── Open ──
+  const over = document.createElement("div"); over.className = "over"; over.setAttribute("aria-hidden", "true");
+  const el = (cls, tag = "div") => { const e = document.createElement(tag); e.className = cls; return e; };
+  const days = el("days"), stem = el("stem"), dot = el("dot"), ago = el("disc ago"), now = el("disc now"), plate = el("plate");
+  const pPrice = document.createElement("b"), pTime = document.createElement("span");
+  plate.append(pPrice, pTime); over.append(days, stem, ago, now, dot, plate);
+  const when = new Intl.DateTimeFormat("en-US", { weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const dayName = new Intl.DateTimeFormat("en-US", { weekday: "short" });
+  const DAY = 864e5, timeAt = (r, i) => r.at - (r.S.n - 1 - i) * 7 * DAY / (r.S.n - 1);
+  const say = (r, i) => r.scrub.setAttribute("aria-valuetext", fmtPrice(r.S.v[i]) + ", " + when.format(timeAt(r, i)));
+
+  function dress(r) { // the two discs and the days, on the open layer
+    const S = r.S, put = (e, i) => { e.style.transform = `translate(${N(S.xs[i])}px, ${N(-S.h[i] * r.k)}px)`; };
+    put(ago, S.day); put(now, S.n - 1);
+    days.textContent = "";
+    const t0 = timeAt(r, 0), X = (t) => (t - t0) / (7 * DAY) * S.x1;
+    const m = new Date(t0); m.setHours(24, 0, 0, 0);
+    for (let from = t0; from < r.at;) {
+      const to = Math.min(r.at, +m), x0 = X(from), x1 = X(to);
+      if (x1 - x0 > 38) { const s = document.createElement("span"); s.textContent = dayName.format((from + to) / 2); s.style.left = N((x0 + x1) / 2) + "px"; days.append(s); }
+      if (to < r.at) { const i = document.createElement("i"); i.style.left = N(x1) + "px"; days.append(i); }
+      from = to; m.setDate(m.getDate() + 1);
+    }
+  }
+  const setCh = (r, h) => { r.ch = h; r.li.style.setProperty("--ch", h + "px"); };
+  function toggle(id, { scroll = true } = {}) {
+    const was = byId.get(active), r = byId.get(id === active ? null : id);
+    active = null;
+    if (was) { was.li.classList.remove("open"); was.hit.setAttribute("aria-expanded", "false"); setCh(was, was.rest); }
+    over.remove(); read(null);
+    if (was && r && was.y < r.y) { // the layer above closes at once, and the one you pressed stays under your finger
+      const y = r.y, held = list.classList.contains("snap");
+      list.classList.add("snap"); place(); void list.offsetHeight;
+      scrollBy({ top: r.y - y, behavior: "instant" });
+      if (!held) list.classList.remove("snap");
+      void list.offsetHeight;
+    }
+    active = r ? r.id : null;
+    if (!r) return place();
+    r.li.classList.add("open"); setCh(r, r.in.offsetHeight); // a phone shows the symbol here even when the name is long
+    place(); r.hit.setAttribute("aria-expanded", "true");
+    r.scrub.value = r.S.n - 1; say(r, r.S.n - 1);
+    dress(r); r.li.append(over);
+    if (over.animate) over.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: still.matches ? 0 : 120, fill: "backwards", easing: "cubic-bezier(0.23, 1, 0.32, 1)" });
+    if (scroll) reveal(r);
+  }
+  function reveal(r) { // the whole open layer between the bar and the viewer's pill
+    const y = G.sky + r.y - scrollY, first = shown[0] === r;
+    const topGap = y - r.k - G["clear-open"] + 8 - G.bar, low = y + G.axis + G.top + r.ch + 18 + r.statH + 84 - innerHeight;
+    let by = low > 0 ? low : 0;
+    if (topGap - by < 0) by = topGap;
+    if (first && by < 0) by = -scrollY;
+    if (Math.abs(by) > 1) scrollBy({ top: by, behavior: still.matches ? "auto" : "smooth" });
+  }
+
+  // ── Scrub: steps through the real points ──
+  let at = null;
+  function read(i, kb = false) {
+    const r = byId.get(active);
+    at = r ? i : null;
+    for (const e of [stem, dot, plate]) e.hidden = at === null;
+    over.classList.toggle("kb", kb);
+    if (at === null) return;
+    const S = r.S, x = S.xs[i], y = -S.h[i] * r.k;
+    pPrice.textContent = fmtPrice(S.v[i]); pTime.textContent = when.format(timeAt(r, i)).replace(",", "");
+    const w = plate.offsetWidth, h = plate.offsetHeight, left = Math.max(8, Math.min(G.w - w - 8, x - w / 2));
+    let peak = 0;
+    for (let k = 0; k <= 10; k++) peak = Math.max(peak, heightAt(S, left + w * k / 10) * r.k);
+    stem.style.transform = `translate(${N(x)}px, ${N(y)}px) scaleY(${N(-y) / 100})`;
+    dot.style.transform = `translate(${N(x)}px, ${N(y)}px)`;
+    plate.style.transform = `translate(${N(left)}px, ${N(-peak - 16 - h)}px)`;
+  }
+  const readX = (x) => { const r = byId.get(active); if (r) read(Math.max(0, Math.min(r.S.n - 1, Math.round(x / r.S.step)))); };
+  let drag = false;
+  list.addEventListener("pointerdown", (e) => { if (e.target.classList.contains("grab")) { drag = true; e.target.setPointerCapture(e.pointerId); readX(e.clientX); } });
+  list.addEventListener("pointermove", (e) => {
+    if (drag || (e.pointerType !== "touch" && e.target.classList.contains("grab"))) readX(e.clientX);
+    else if (e.pointerType !== "touch" && at !== null && !over.classList.contains("kb")) read(null);
+  });
+  for (const t of ["pointerup", "pointercancel"]) list.addEventListener(t, () => { drag = false; });
+  list.addEventListener("pointerleave", (e) => { if (e.pointerType !== "touch" && !drag && !over.classList.contains("kb")) read(null); });
+  list.addEventListener("input", (e) => { const r = byId.get(active); if (r && e.target === r.scrub) { read(+r.scrub.value, true); say(r, +r.scrub.value); } });
+  list.addEventListener("focusin", (e) => { if (e.target.classList.contains("scrub") && active) read(+e.target.value, e.target.matches(":focus-visible")); });
+  list.addEventListener("focusout", (e) => { if (e.target.classList.contains("scrub")) read(null); });
+
+  list.addEventListener("click", (e) => {
+    const li = e.target.closest(".row"); if (!li) return;
+    const r = byId.get(li.dataset.id);
+    if (e.target.closest(".star")) {
+      favs.has(r.id) ? favs.delete(r.id) : favs.add(r.id);
+      store.set(FAVS, JSON.stringify([...favs])); markStar(r);
+      if (favOnly) filter();
+    } else if (e.target.closest(".hit")) toggle(r.id);
+  });
+  list.addEventListener("keydown", (e) => {
+    const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    if (!d || !e.target.classList.contains("hit") || e.metaKey || e.ctrlKey || e.altKey) return;
+    e.preventDefault();
+    const n = shown[shown.findIndex((r) => r.hit === e.target) + d];
+    if (n) n.hit.focus();
+  });
+
+  // ── Search, starred ──
+  let key = "";
+  function filter() {
+    const t = q.value.trim().toLowerCase();
+    shown = rows.filter((r) => (!favOnly || favs.has(r.id)) && (!t || r.find.includes(t)));
+    const k = shown.map((r) => r.id).join();
+    if (k === key) return;
+    const first = !key; key = k;
+    snap(() => {
+      const on = new Set(shown);
+      for (const r of rows) r.li.classList.toggle("gone", !on.has(r));
+      if (active) toggle(active);
+      settle(); place(); paint();
+      none.hidden = shown.length > 0;
+      none.style.top = G["sun-gap"] + "px";
+    });
+    if (!first && !still.matches) shown.slice(0, 10).forEach((r, i) => r.li.animate([{ translate: `0 ${28 + i * 14}px` }, { translate: "0 0" }], { duration: 240, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }));
+    if (!first && scrollY > 0) scrollTo(0, 0);
+  }
+  function setQuery(v) { q.value = v; onQuery(); }
+  function onQuery() { $("search").classList.toggle("has", !!q.value); $("clear").hidden = !q.value; filter(); }
+  q.addEventListener("input", onQuery);
+  $("clear").addEventListener("click", () => { setQuery(""); q.focus(); });
+  favBtn.addEventListener("click", () => { favOnly = !favOnly; favBtn.setAttribute("aria-pressed", String(favOnly)); filter(); });
+  document.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "/" && e.target !== q) { e.preventDefault(); q.focus(); }
+    else if (e.key === "Escape") {
+      if (e.target === q) { if (q.value) setQuery(""); else q.blur(); }
+      else if (active) { const r = byId.get(active); if (r.li.contains(document.activeElement)) r.hit.focus({ preventScroll: true }); toggle(active); }
+      else if (q.value) setQuery("");
+    }
+  });
+  const onScroll = () => sky.classList.toggle("stuck", scrollY > (G.sky - G.bar) * 0.5);
+  addEventListener("scroll", onScroll, { passive: true });
+
+  // ── Start ──
+  function relayout() {
+    const was = active;
+    snap(() => {
+      if (active) toggle(active);
+      measure(); settle(); place(); paint();
+      if (was) toggle(was, { scroll: false });
+    });
+  }
+  function rise() { // once: the ground lays itself down, top layer first, every layer from below the fold
+    if (document.hidden) return;
+    if (still.matches) { list.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 }); return; }
+    const seen = shown.filter((r) => r.y - r.k < innerHeight - G.sky + 40), gap = Math.min(55, 460 / seen.length);
+    seen.forEach((r, i) => r.li.animate([{ translate: `0 ${innerHeight - G.sky - r.y + r.k + 40 + i * 24}px` }, { translate: "0 0" }], { duration: 680, delay: i * gap, fill: "backwards", easing: "cubic-bezier(0.23, 1, 0.32, 1)" }));
+  }
+  fetch("../assets/coins.json").then((r) => r.json()).then(async (coins) => {
+    tokens(); build(coins);
+    const newest = Math.max(...rows.map((r) => r.at)), t = $("time");
+    t.dateTime = new Date(newest).toISOString();
+    t.textContent = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(newest);
+    t.setAttribute("aria-label", "Prices as of " + t.textContent);
+    shown = rows; measure(); filter(); onScroll();
+    rise();
+    document.fonts.ready.then(relayout);
+    document.fonts.addEventListener("loadingdone", relayout);
+    let w = G.w, h = innerHeight;
+    addEventListener("resize", () => {
+      if (list.clientWidth !== w) { w = list.clientWidth; h = innerHeight; relayout(); }
+      else if (Math.abs(innerHeight - h) > 120) { h = innerHeight; place(); }
+    });
+  }).catch((e) => { console.error(e); none.hidden = false; });
+})();
+</script>
+</body>
+</html>
