@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cointrace</title>
+<meta name="theme-color" content="#f1ece3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 11'%3E%3Ccircle cx='6.5' cy='6.5' r='4.5' fill='%2378E9FF'/%3E%3Ccircle cx='4.5' cy='4.5' r='4.5' fill='%232a2724'/%3E%3C/svg%3E">
+<!-- Pocket. Anchors: Open UAP (paper, serif, loose objects) and Klack (warm, tactile, metal).
+     Mutated axes: loose scatter became an ordered tray; one hero object became a hundred equal ones;
+     decorative tilt and shadow became data (24h change is height). -->
+<script>
+  (function () {
+    var t; try { t = localStorage.getItem("cointrace-lab-03-theme"); } catch (e) {}
+    if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Brygada+1918:wght@400..700&family=Commissioner:wght@400..600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* color */
+    --cyan: #78e9ff;
+    --ground: #f1ece3;
+    --scrim: rgb(241 236 227 / .95);
+    --ink: #2a2724;
+    --ink-2: #6a6057;
+    --rise: #0b6172;
+    --disc: #2a2724;
+    --well: #ded5c7;
+    --well-wall: rgb(116 94 72 / .8);
+    --well-lip: rgb(255 253 248 / .85);
+    --cast: 74 52 34;
+    --cast-a: .3;
+    --contact: rgb(40 24 14 / .45);
+    --dim: transparent;
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8 .55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .34 0 0 0 0 .24 0 0 0 .32 -.12'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); /* paper fiber */
+    --slot-ink: #594f46;
+    --hover: rgb(42 39 36 / .07);
+    --on-cyan: #17333b;
+    --punch: #17232a;
+    --inlay: rgb(20 14 10 / .5);
+    --sink: 34 20 12;
+    --glint: rgb(255 255 255 / .8);
+    --glint-0: rgb(255 255 255 / .1);
+    --glint-2: rgb(120 233 255 / .65);
+
+    /* type */
+    --serif: "Brygada 1918", "Iowan Old Style", "Palatino Linotype", Palatino, "Songti SC", serif;
+    --sans: "Commissioner", "Gill Sans", "Avenir Next", "PingFang SC", system-ui, sans-serif;
+    --t-label: 12.5px;
+    --t-price: 18px;
+    --t-brand: 23px;
+    --t-hero: 42px;
+    --t-time: 13px;
+    --t-note: 15px;
+    --t-input: 16px;
+    --s-legend: 17px; /* struck sizes, in the coin's own 400-unit space */
+    --s-major: 56px;
+    --s-minor: 31px;
+
+    /* space and size */
+    --d: 92px;
+    --cell: 106px;
+    --edge: 14px;
+    --row: 34px;
+    --hit: 44px;
+    --slot-r: 22px;
+    --big: min(78vw, 50svh, 440px);
+    --reach: .6;
+    --reed: 4deg;  /* milling and sunburst pitch: coarser on smaller coins, so no bar goes sub-pixel */
+    --ray: 12deg;
+
+    /* motion */
+    --out: cubic-bezier(0.23, 1, 0.32, 1);
+    --travel: cubic-bezier(0.77, 0, 0.175, 1);
+    --press: 160ms;
+    --fast: 200ms;
+    --slow: 280ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --ground: #271c17;
+    --scrim: rgb(31 22 18 / .95);
+    --ink: #f4ebdf;
+    --ink-2: #b9a999;
+    --rise: #78e9ff;
+    --disc: #f4ebdf;
+    --well: #19110e;
+    --well-wall: rgb(6 3 2 / .85);
+    --well-lip: rgb(120 92 76 / .5);
+    --cast: 0 0 0;
+    --cast-a: .6;
+    --contact: rgb(12 6 3 / .6);
+    --dim: rgb(26 16 10 / .1);
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8 .55' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .62 0 0 0 0 .47 0 0 0 0 .38 0 0 0 .34 -.12'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)'/%3E%3C/svg%3E"); /* felt nap */
+    --slot-ink: #b9a999;
+    --hover: rgb(244 235 223 / .09);
+    color-scheme: dark;
+  }
+  @media (max-width: 379px) { :root { --d: 84px; --t-price: 17px; } }
+  @media (min-width: 720px) {
+    :root { --d: 108px; --cell: 144px; --edge: 40px; --row: 44px; --t-label: 13px; --t-price: 20px; --t-brand: 25px; --t-hero: 52px; --reed: 3.6deg; --ray: 10deg; }
+  }
+  @media (min-width: 1200px) {
+    :root { --d: 124px; --cell: 164px; --edge: 64px; --row: 52px; --t-label: 13.5px; --t-price: 22px; --reed: 3deg; --ray: 9deg; }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--grain), var(--ground); scrollbar-gutter: stable; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  html:has(dialog[open]) { overflow: hidden; }
+  body {
+    margin: 0; min-height: 100svh; overflow-x: clip;
+    color: var(--ink); font: 400 var(--t-label)/1.35 var(--sans);
+    -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+  button, input { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; }
+  button { cursor: pointer; touch-action: manipulation; }
+  [hidden] { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .ic { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; display: block; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+  /* ── Bar ── */
+  .bar {
+    position: sticky; top: -56px; z-index: 5;
+    display: grid; grid-template: "brand tools" 56px "slot slot" 60px / 1fr auto; align-items: center;
+    max-width: calc(1440px + 2 * var(--edge)); margin: 0 auto;
+    padding: 4px var(--edge) 14px;
+  }
+  .bar::before { /* the same paper, fading out under the bar */
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: var(--grain), var(--ground);
+    -webkit-mask-image: linear-gradient(#000 84%, transparent); mask-image: linear-gradient(#000 84%, transparent);
+  }
+  .brand { grid-area: brand; margin: 0; display: flex; align-items: center; gap: 11px; font: 600 var(--t-brand)/1 var(--serif); letter-spacing: -.01em; }
+  .brand svg { width: 29px; height: 29px; display: block; }
+  .brand .front { fill: var(--disc); }
+  .cy { fill: var(--cyan); }
+  .tools { grid-area: tools; display: flex; align-items: center; margin-right: -10px; }
+  .tools time { color: var(--ink-2); margin-right: 8px; font-size: var(--t-time); }
+  .tool {
+    width: var(--hit); height: var(--hit); border-radius: 50%; display: grid; place-items: center;
+    transition: transform var(--press) var(--out), background-color var(--fast) var(--out);
+  }
+  .tool:active { transform: scale(.97); }
+  .tool[aria-pressed="true"] .ic { fill: var(--cyan); }
+  :root[data-theme="dark"] .tool[aria-pressed="true"] .ic { stroke: var(--cyan); }
+  .moon, :root[data-theme="dark"] .sun { display: none; }
+  :root[data-theme="dark"] .moon { display: block; }
+
+  .slot { /* a coin slot cut into the page */
+    grid-area: slot; position: relative; display: flex; align-items: center; height: var(--hit); border-radius: var(--slot-r);
+    background: var(--well); box-shadow: inset 2px 3px 6px -1px var(--well-wall), 1px 1px 0 var(--well-lip);
+  }
+  .slot > .ic { position: absolute; left: 15px; pointer-events: none; color: var(--slot-ink); }
+  .slot input {
+    width: 100%; height: 100%; padding: 0 46px 0 44px; font-size: var(--t-input); border-radius: inherit;
+    appearance: none; -webkit-appearance: none; outline-offset: 3px;
+  }
+  .slot input::placeholder { color: var(--slot-ink); opacity: 1; }
+  .slot input::-webkit-search-cancel-button { display: none; }
+  .slot .tool { position: absolute; right: 0; }
+  .slot .tool .ic { width: 16px; height: 16px; }
+  @media (min-width: 720px) {
+    .bar { top: 0; grid-template: "brand slot tools" 76px / 1fr minmax(220px, 300px) 1fr; padding-block: 12px 20px; }
+    .tools { justify-self: end; }
+  }
+
+  /* ── Tray ── */
+  main { max-width: calc(1440px + 2 * var(--edge)); margin: 0 auto; padding: 20px var(--edge) 132px; }
+  .tray { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(var(--cell), 1fr)); row-gap: var(--row); }
+  .cell { position: relative; min-width: 0; }
+  .open { display: block; width: 100%; text-align: center; outline: none; }
+  .stage { position: relative; display: block; width: var(--d); height: var(--d); margin: 6px auto calc(var(--d) * .25); border-radius: 50%; }
+  .open:focus-visible .stage { outline: 2px solid var(--ink); outline-offset: calc(var(--d) * .06); }
+  .cap { display: block; padding: 0 3px; }
+  .cap > span { display: block; }
+  .nm { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .pr { font: 600 var(--t-price)/1.3 var(--serif); letter-spacing: -.01em; white-space: nowrap; }
+  .ch { color: var(--ink-2); font-weight: 500; }
+  .up .ch { color: var(--rise); }
+
+  /* ── The coin ──
+     --b*: band metal, --m*: core metal, 0 dark to 5 light. Light always falls from the top left (315deg);
+     only the struck face is turned, never the light. --o trace offset, --l lift, --g sink. */
+  .k, .obv, .rev {
+    --u: calc(var(--d) / 124);
+    --lustre: conic-gradient(from calc(318deg + var(--ph) * 1deg),
+      var(--b6) 0deg, var(--b7) 22deg, var(--b3) 62deg, var(--b8) 96deg, var(--b3) 132deg, var(--b7) 166deg,
+      var(--b4) 184deg, var(--b3) 214deg, var(--b8) 262deg, var(--b3) 306deg, var(--b7) 340deg, var(--b6) 360deg);
+    --lustre-m: conic-gradient(from calc(298deg + var(--ph) * 1deg),
+      var(--m6) 0deg, var(--m7) 22deg, var(--m3) 62deg, var(--m8) 96deg, var(--m3) 132deg, var(--m7) 166deg,
+      var(--m4) 184deg, var(--m3) 214deg, var(--m8) 262deg, var(--m3) 306deg, var(--m7) 340deg, var(--m6) 360deg);
+  }
+  .k span { border-radius: 50%; }
+  .well, .trace, .body, .body > *, .enamel::after, .body::after { position: absolute; inset: 0; border-radius: 50%; }
+  .well { inset: calc(var(--d) * -.0325); background: var(--well); box-shadow: 1px 1.2px 0 var(--well-lip); }
+  .well::before { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset calc(var(--u) * 3) calc(var(--u) * 4) calc(var(--u) * 9) var(--well-wall); }
+  .down .well { overflow: hidden; }
+  .trace {
+    inset: calc(var(--d) * .0325); background: var(--cyan);
+    transform: translate(calc(var(--d) * var(--o)), calc(var(--d) * var(--o)));
+    box-shadow: 0 calc(var(--u) * 5 + var(--d) * var(--l)) calc(var(--u) * 16 + var(--d) * var(--l) * 2) rgb(var(--cast) / var(--cast-a));
+    transition: transform var(--slow) var(--out), opacity var(--fast) var(--out);
+  }
+  .body {
+    transform: translate(calc(var(--d) * var(--l) * -.5), calc(var(--d) * var(--l) * -1)) scale(var(--s));
+    transition: transform var(--slow) var(--out), opacity var(--fast) var(--out);
+  }
+  .side {
+    transform: translate(calc(var(--u) * .7), calc(var(--u) * 2.3));
+    background: repeating-conic-gradient(color-mix(in srgb, var(--b0) 50%, transparent) 0deg calc(var(--reed) * .4), transparent calc(var(--reed) * .56) calc(var(--reed) * .86), color-mix(in srgb, var(--b0) 50%, transparent) var(--reed)),
+      conic-gradient(from 315deg, var(--b2), var(--b0) 130deg, var(--b0) 200deg, var(--b2));
+    box-shadow: calc(var(--u) * 2) calc(var(--u) * 3) calc(var(--u) * 8) var(--contact);
+  }
+  .edge {
+    background: repeating-conic-gradient(color-mix(in srgb, var(--b0) 42%, transparent) 0deg calc(var(--reed) * .4), transparent calc(var(--reed) * .56) calc(var(--reed) * .86), color-mix(in srgb, var(--b0) 42%, transparent) var(--reed)),
+      conic-gradient(from 315deg, var(--b4) 0deg, var(--b3) 55deg, var(--b1) 120deg, var(--b1) 180deg, var(--b2) 250deg, var(--b4) 320deg, var(--b4) 360deg);
+  }
+  .body > .rim { /* outer bevel, polished top, inner bevel: three discs in one box */
+    inset: 1.6%; border: calc(var(--d) * .0115) solid transparent; padding: calc(var(--d) * .026);
+    background:
+      conic-gradient(from 315deg, var(--b1) 0deg, var(--b2) 50deg, var(--b4) 110deg, var(--b5) 180deg, var(--b4) 250deg, var(--b2) 310deg, var(--b1) 360deg) content-box,
+      conic-gradient(from 290deg, var(--b4) 0deg, var(--b5) 40deg, var(--b4) 80deg, var(--b3) 150deg, var(--b4) 200deg, var(--b5) 230deg, var(--b4) 270deg, var(--b3) 320deg, var(--b4) 360deg) padding-box,
+      conic-gradient(from 315deg, var(--b5) 0deg, var(--b4) 45deg, var(--b2) 110deg, var(--b1) 180deg, var(--b3) 250deg, var(--b4) 315deg, var(--b5) 360deg) border-box;
+  }
+  .body > .field { inset: 6.6%; background: var(--lustre); transition: transform var(--slow) var(--out); }
+  .body > .core {
+    inset: 22%; border: calc(var(--d) * .0125) solid transparent;
+    background:
+      repeating-conic-gradient(color-mix(in srgb, var(--m1) 34%, transparent) 0deg calc(var(--ray) * .22), color-mix(in srgb, var(--m5) 26%, transparent) calc(var(--ray) * .32) calc(var(--ray) * .5), transparent calc(var(--ray) * .62) calc(var(--ray) * .9), color-mix(in srgb, var(--m1) 34%, transparent) var(--ray)) padding-box,
+      var(--lustre-m) padding-box,
+      conic-gradient(from 315deg, var(--m5) 0deg, var(--m3) 60deg, var(--m1) 130deg, var(--m1) 180deg, var(--m2) 250deg, var(--m4) 310deg, var(--m5) 360deg) border-box;
+  }
+  .strike { width: 100%; height: 100%; overflow: visible; transform: rotate(calc(var(--r) * 1deg)); }
+  .strike text { font-family: var(--serif); font-weight: 700; letter-spacing: 1.1px; text-anchor: middle; font-variant-numeric: lining-nums; }
+  .strike .beads { fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-dasharray: 0 4.4854; }
+  .strike g { fill: currentColor; }
+  .hi { color: var(--b5); opacity: .9; }
+  .lo { color: var(--b0); opacity: .75; }
+  .top { color: var(--b7); }
+  .body > .badge { /* raised collar around an inlaid enamel */
+    inset: 31.25%; border: calc(var(--d) * .02) solid transparent; padding: calc(var(--d) * .0225);
+    background:
+      conic-gradient(from 315deg, var(--b0), var(--b2) 90deg, var(--b4) 180deg, var(--b2) 270deg, var(--b0)) padding-box,
+      conic-gradient(from 315deg, var(--b5) 0deg, var(--b4) 60deg, var(--b1) 130deg, var(--b1) 180deg, var(--b3) 250deg, var(--b4) 310deg, var(--b5) 360deg) border-box;
+  }
+  .enamel { position: relative; display: block; width: 100%; height: 100%; overflow: hidden; background: var(--b4); }
+  .enamel img { display: block; width: 100%; height: 100%; max-width: 36px; max-height: 36px; object-fit: cover; border-radius: 50%; transform: rotate(calc(var(--r) * 1deg)); }
+  .obv .enamel img { max-width: none; max-height: none; }
+  .enamel::after { content: ""; box-shadow: inset calc(var(--u) * 1) calc(var(--u) * 1.4) calc(var(--u) * 2.4) var(--inlay); }
+  .body::after { /* the recess wall's shadow over a pressed coin */
+    content: ""; pointer-events: none; background: var(--dim);
+    box-shadow: inset calc(var(--u) * 4 * var(--g)) calc(var(--u) * 6 * var(--g)) calc(var(--u) * 12) rgb(var(--sink) / calc(.66 * var(--g)));
+  }
+
+  /* chop mark: a star punched into the metal, as merchants once countersigned coins */
+  .chop { opacity: 0; transform: scale(1.9); transform-box: fill-box; transform-origin: center; transition: opacity 120ms var(--out), transform var(--fast) var(--out); }
+  .fav .chop, .punch[aria-pressed="true"] .chop { opacity: 1; transform: none; }
+  .chop .c0 { fill: var(--punch); } .chop .c1 { fill: var(--b5, #fff); } .chop .c2 { fill: var(--cyan); }
+
+  /* the coins are laid in, and are readable at once */
+  .body, .trace { opacity: 1; }
+  .wait .body, .wait .trace, .away .body, .away .trace { opacity: 0; }
+  .away .body, .away .trace, .snap .body, .snap .trace { transition: none; }
+
+  /* the one glint: white light, then its cyan trace */
+  .body > .glint { overflow: hidden; z-index: 1; }
+  .glint::before {
+    content: ""; position: absolute; inset: -10% -60%; transform: translateX(-100%);
+    background: linear-gradient(112deg, transparent 38%, var(--glint) 47%, var(--glint-0) 52%, var(--glint-2) 57%, transparent 64%);
+    animation: glint 480ms var(--gd, 0ms) var(--travel) both;
+  }
+  @keyframes glint { to { transform: translateX(100%); } }
+
+  /* quick star, for a pointer; on touch the star lives on the opened coin */
+  .quick {
+    position: absolute; top: -10px; left: calc(50% + var(--d) * .5 - 22px); width: var(--hit); height: var(--hit); border-radius: 50%;
+    display: none; place-items: center; opacity: 0; transition: opacity var(--fast) var(--out), transform var(--press) var(--out);
+  }
+  .quick .ic { width: 18px; height: 18px; }
+  .quick[aria-pressed="true"] .ic { fill: var(--cyan); }
+  .quick:active { transform: scale(.97); }
+
+  .open:active .body { transform: translate(calc(var(--d) * var(--l) * -.2), calc(var(--d) * var(--l) * -.4)) scale(calc(var(--s) * .97)); transition-duration: var(--press); }
+  @media (hover: hover) and (pointer: fine) {
+    .quick { display: grid; }
+    .cell:hover .quick, .quick:focus-visible { opacity: 1; }
+    .tool:hover { background-color: var(--hover); }
+    .open:hover:not(:active) .body { transform: translate(calc(var(--d) * var(--l) * -.5 - 1px), calc(var(--d) * var(--l) * -1 - 3px)) scale(var(--s)); }
+    .open:hover .field { transform: rotate(26deg); }
+  }
+
+  /* ── Nothing found: the coin is gone, its trace is left ── */
+  .none { display: grid; place-items: center; padding: 12vh 0; }
+  .none .stage { --d: 148px; margin: 0; }
+  .none .trace { inset: 24%; transform: none; box-shadow: none; }
+  .none .ic { position: absolute; inset: 0; margin: auto; width: 28px; height: 28px; color: var(--on-cyan); }
+
+  /* ── The opened coin ── */
+  dialog {
+    position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+    background: none; color: inherit; overflow: hidden auto; outline: none;
+  }
+  dialog:focus-visible { outline: none; }
+  dialog::backdrop { background: none; }
+  .scrim { position: fixed; inset: 0; background: var(--scrim); opacity: 0; transition: opacity var(--fast) var(--out); }
+  .on .scrim { opacity: 1; transition-duration: var(--slow); }
+  .focus {
+    position: relative; min-height: 100%; display: grid; justify-items: center; align-content: center;
+    padding: 56px 20px 88px; gap: calc(var(--big) * .17);
+  }
+  .bigk { --d: var(--big); position: relative; width: var(--big); height: var(--big); z-index: 1; }
+  .bigk > .trace {
+    inset: 0; opacity: 0; transform: none;
+    transition: opacity 120ms var(--out), transform 120ms var(--out);
+    box-shadow: 0 calc(var(--d) * .03) calc(var(--d) * .09) rgb(var(--cast) / var(--cast-a));
+  }
+  .on .bigk > .trace {
+    opacity: 1; transform: translate(calc(var(--d) * var(--o) * var(--reach)), calc(var(--d) * var(--o) * var(--reach)));
+    transition: opacity var(--fast) 300ms var(--out), transform var(--slow) 300ms var(--out);
+  }
+  .tilt { position: absolute; inset: 0; transform: perspective(1200px) rotateX(var(--tx, 0deg)) rotateY(var(--ty, 0deg)); transition: transform var(--fast) var(--out); }
+  .flip { position: absolute; inset: 0; transform-style: preserve-3d; transform: translate(0px, 0px) scale(1) perspective(1400px) rotateY(180deg); }
+  .obv, .rev { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+  .rev { --reed: 1.5deg; transform: rotateY(180deg); }
+  .flip .body { transform: none; transition: none; }
+  .flip .body::after { box-shadow: none; }
+  .rev .field { transform: rotate(var(--tl, 0deg)); transition-duration: var(--fast); }
+  .rev .face { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .face text { font-family: var(--serif); font-weight: 600; text-anchor: middle; font-variant-numeric: lining-nums; }
+  .face .lg { font-weight: 700; font-size: var(--s-legend); letter-spacing: 2.2px; }
+  .face .v1 { font-size: var(--s-major); letter-spacing: -.6px; }
+  .face .v2 { font-size: var(--s-minor); letter-spacing: -.3px; }
+  .face .cut { fill: var(--ri); color: var(--ri); }
+  .face .lit { fill: var(--b5); color: var(--b5); opacity: .8; }
+  .face .bd { fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 0 7.353; }
+  .face .ln { fill: none; stroke: currentColor; stroke-width: 3.4; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; }
+  .face .end { opacity: 0; }
+  .drawn .face .ln { stroke-dashoffset: 0; transition: stroke-dashoffset 420ms 320ms var(--travel); }
+  .drawn .face .end { opacity: 1; transition: opacity var(--fast) 660ms var(--out); }
+  .punch {
+    position: absolute; left: 50%; top: 87%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; z-index: 2;
+    transition: transform var(--press) var(--out);
+  }
+  .punch svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .punch .guide { fill: none; stroke: var(--ri); stroke-width: 1.5; stroke-linejoin: round; }
+  .punch:active { transform: scale(.94); }
+  .punch:focus-visible { outline-color: var(--ri); outline-offset: -3px; }
+  .big-cap { position: relative; text-align: center; opacity: 0; transition: opacity 120ms var(--out); max-width: 340px; }
+  .on .big-cap { opacity: 1; transition: opacity var(--slow) 220ms var(--out); }
+  .big-cap h2 { margin: 0; font: 400 var(--t-note)/1.35 var(--sans); color: var(--ink-2); text-wrap: balance; overflow-wrap: anywhere; }
+  .big-cap .pr { display: block; font-size: var(--t-hero); line-height: 1.15; letter-spacing: -.02em; }
+  .big-cap .ch { display: block; font-size: var(--t-note); }
+  .shut { position: fixed; top: max(8px, env(safe-area-inset-top)); right: calc(var(--edge) - 10px); z-index: 3; opacity: 0; }
+  .on .shut { opacity: 1; transition: opacity var(--slow) var(--out), transform var(--press) var(--out), background-color var(--fast) var(--out); }
+
+  @media (max-height: 520px) { .focus { padding-block: 20px; gap: 26px; } :root { --t-hero: 34px; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .body, .trace, .field, .tilt, .chop, .tool, .quick, .punch { transition-property: opacity, background-color !important; }
+    .face .ln { stroke-dashoffset: 0; transition: none !important; }
+    .open:hover .field { transform: none !important; }
+    .tilt { transform: none; }
+    .glint { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <path id="arc-t" d="M21.4 60A38.6 38.6 0 0 1 98.6 60"/>
+    <path id="arc-b" d="M13 60A47 47 0 0 0 107 60"/>
+    <path id="big-t" d="M50 200A150 150 0 0 1 350 200"/>
+    <path id="big-b" d="M37 200A163 163 0 0 0 363 200"/>
+  </defs>
+</svg>
+
+<header class="bar">
+  <h1 class="brand">
+    <svg viewBox="0 0 11 11" aria-hidden="true"><circle class="cy" cx="6.5" cy="6.5" r="4.5"/><circle class="front" cx="4.5" cy="4.5" r="4.5"/></svg>
+    Cointrace
+  </h1>
+  <label class="slot">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+    <input id="q" type="search" placeholder="Search" aria-label="Search coins" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+    <button class="tool" id="wipe" type="button" aria-label="Clear search" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+  </label>
+  <div class="tools">
+    <time id="at" aria-label="Prices as of"></time>
+    <button class="tool" id="only" type="button" aria-pressed="false" aria-label="Starred only"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1-5.4-3-5.4 3 1.1-6.1L3.200 9.600l6.100-.8z"/></svg></button>
+    <button class="tool" id="theme" type="button" aria-label="Switch theme">
+      <svg class="ic sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/></svg>
+      <svg class="ic moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.200A8.500 8.500 0 1 1 9.800 4a6.800 6.800 0 0 0 10.200 10.200z"/></svg>
+    </button>
+  </div>
+</header>
+
+<main>
+  <ul class="tray" id="tray" role="list" aria-label="Coins"></ul>
+  <div class="none" id="none" hidden>
+    <span class="stage k"><span class="well"></span><span class="trace"></span>
+      <svg class="ic" id="none-q" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/></svg>
+      <svg class="ic" id="none-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.200l2.700 5.600 6.100.8-4.500 4.300 1.100 6.100-5.400-3-5.400 3 1.100-6.100L3.200 9.600l6.100-.8z"/></svg>
+    </span>
+  </div>
+  <p class="sr" id="say" role="status"></p>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlg-name" tabindex="-1" autofocus>
+  <div class="scrim"></div>
+  <button class="tool shut" id="shut" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+  <div class="focus">
+    <div class="k bigk" id="bigk">
+      <span class="trace"></span>
+      <div class="tilt" id="tilt"><div class="flip" id="flip"><div class="obv" id="obv" aria-hidden="true"></div><div class="rev" id="rev"></div></div></div>
+    </div>
+    <div class="big-cap" id="big-cap"><h2 id="dlg-name"></h2><span class="pr" id="dlg-price"></span><span class="ch" id="dlg-ch"></span></div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  "use strict";
+  const $ = (s, r = document) => r.querySelector(s);
+  const NS = "http://www.w3.org/2000/svg";
+  const root = document.documentElement;
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const sv = (tag, at = {}, ...kids) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); n.append(...kids); return n; };
+  const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+
+  /* ── Numbers ── */
+  /*fmt*/
+  function price(p) {
+    if (!Number.isFinite(p)) return "$–";
+    if (p < 1 && p.toFixed(4) === "1.0000") p = 1;
+    const d = p >= 1000 ? 0 : p >= 1 ? 2 : p >= .01 ? 4 : p > 0 ? 2 - Math.floor(Math.log10(p)) : 2;
+    const [a, b] = p.toFixed(Math.min(d, 20)).split(".");
+    return "$" + a.replace(/\B(?=(\d{3})+$)/g, ",") + (b ? "." + b : "");
+  }
+  function change(p) {
+    p = Number(p) || 0;
+    const a = Math.abs(p).toFixed(2);
+    return (a === "0.00" ? "±" : p > 0 ? "+" : "−") + a + "%";
+  }
+  function compact(n) {
+    if (!(n > 0)) return "–";
+    const U = ["", "K", "M", "B", "T", "Q"];
+    let i = 0;
+    while (n >= 999.5 && i < U.length - 1) { n /= 1000; i++; }
+    return (n >= 99.95 ? n.toFixed(0) : n >= 9.995 ? n.toFixed(1) : n.toFixed(2)) + U[i];
+  }
+  const usd = (n) => n > 0 ? "$" + compact(n) : "–";
+  /* 24h change as height: square-root scale, so ±0.3% already shows and ±8% is full travel.
+     At full lift the offset is .22 of the diameter, exactly the offset of the two discs in the mark. */
+  function height(p) {
+    p = Number(p) || 0;
+    const m = Math.sqrt(Math.min(Math.abs(p), 8) / 8);
+    if (Math.abs(p) < .05) return { cls: "flat", o: .09, l: 0, g: 0, s: 1 };
+    if (p > 0) return { cls: "up", o: .1 + .122 * m, l: .012 + .03 * m, g: 0, s: 1 };
+    return { cls: "down", o: .07 * Math.max(0, 1 - 1.35 * m), l: 0, g: .4 + .6 * m, s: 1 - .01 - .025 * m };
+  }
+
+  /* ── Metal: a six-step alloy ramp tinted from the logo, in OKLCH ── */
+  function rgb(L, C, H) {
+    const h = H * Math.PI / 180, a = C * Math.cos(h), b = C * Math.sin(h);
+    const l = (L + .3963377774 * a + .2158037573 * b) ** 3, m = (L - .1055613458 * a - .0638541728 * b) ** 3, s = (L - .0894841775 * a - 1.291485548 * b) ** 3;
+    return [4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s]
+      .map((v) => { v = clamp(v); return Math.round(255 * (v <= .0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - .055)); });
+  }
+  function lch(r, g, b) {
+    [r, g, b] = [r, g, b].map((v) => { v /= 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
+    const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+    const A = 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, B = .0259040371 * l + .7827717662 * m - .808675766 * s;
+    return [.2104542553 * l + .793617785 * m - .0040720468 * s, Math.hypot(A, B), (Math.atan2(B, A) * 180 / Math.PI + 360) % 360];
+  }
+  const CHROMA = [.7, 1, 1.05, 1, .62, .2];
+  const mixc = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+  function ramp(ls, c, h) {
+    const r = ls.map((L, i) => rgb(L, c * CHROMA[i], h));
+    r.push(mixc(r[4], r[5], .45), mixc(r[3], r[4], .75), mixc(r[2], r[3], .5)); // 6 glare, 7 sheen, 8 lull
+    r.ink = rgb(.2, Math.min(c * .5, .05), h);
+    return r;
+  }
+  const ALLOY = {
+    silver: ramp([.29, .50, .67, .79, .90, .985], .010, 80),
+    brass: ramp([.29, .49, .65, .77, .88, .97], .082, 84),
+    gun: ramp([.15, .25, .36, .46, .60, .80], .012, 70),
+  };
+  function tint(d) { // dominant hue, weighted by chroma; black-and-white logos return null
+    const bins = Array.from({ length: 24 }, () => [0, 0, 0, 0]);
+    let n = 0, hits = 0;
+    for (let i = 0; i < d.length; i += 4) {
+      if (d[i + 3] < 128) continue;
+      n++;
+      const [L, C, H] = lch(d[i], d[i + 1], d[i + 2]);
+      if (C < .05 || L < .2 || L > .97) continue;
+      const b = bins[Math.min(23, H / 15 | 0)], t = H * Math.PI / 180;
+      b[0] += C; b[1] += C * Math.cos(t); b[2] += C * Math.sin(t); b[3]++; hits++;
+    }
+    if (!n || hits / n < .07) return null;
+    let at = 0, top = -1;
+    bins.forEach((b, i) => { const v = b[0] + .6 * (bins[(i + 1) % 24][0] + bins[(i + 23) % 24][0]); if (v > top) { top = v; at = i; } });
+    let c = 0, x = 0, y = 0, k = 0;
+    for (const j of [at, (at + 1) % 24, (at + 23) % 24]) { c += bins[j][0]; x += bins[j][1]; y += bins[j][2]; k += bins[j][3]; }
+    return { c: clamp(c / k * .62, .045, .115), h: (Math.atan2(y, x) * 180 / Math.PI + 360) % 360 };
+  }
+  /* mints: one alloy throughout, or a silver or brass band around a tinted core (as niobium coins are made) */
+  const MINT = [1, 0, 2, 0, 1, 0, 1, 2, 0, 1, 0];
+  function metal(t, i) {
+    if (!t) return i % 2 ? { band: ALLOY.silver, core: ALLOY.gun, rev: ALLOY.silver } : { band: ALLOY.brass, core: ALLOY.silver, rev: ALLOY.brass };
+    const core = ramp([.27, .45, .60, .72, .84, .955], t.c, t.h), m = MINT[i % MINT.length];
+    return { band: m === 1 ? ALLOY.silver : m === 2 ? ALLOY.brass : core, core, rev: core };
+  }
+  /*/fmt*/
+  const css = (c) => `rgb(${c.join(" ")})`;
+  const paint = (node, k, r) => r.forEach((c, i) => node.style.setProperty(`--${k}${i}`, css(c)));
+
+  const pen = document.createElement("canvas");
+  pen.width = pen.height = 28;
+  const ctx = pen.getContext("2d", { willReadFrequently: true });
+  function sample(src) { // resolves to a tint, or null (a plain alloy) if the logo is missing or unreadable
+    return new Promise((done) => {
+      const im = new Image(), stop = setTimeout(() => done(null), 2500);
+      im.onload = () => {
+        clearTimeout(stop);
+        try { ctx.clearRect(0, 0, 28, 28); ctx.drawImage(im, 0, 0, 28, 28); done(tint(ctx.getImageData(0, 0, 28, 28).data)); } catch { done(null); }
+      };
+      im.onerror = () => { clearTimeout(stop); done(null); };
+      im.src = src;
+    });
+  }
+
+  /* ── Striking a coin ── */
+  const STAR = "M0-10 2.900-4 9.500-3.100 4.700 1.500 5.900 8.100 0 4.900-5.900 8.100-4.700 1.500-9.500-3.100-2.900-4Z";
+  const chop = () => sv("g", { class: "chop" }, sv("path", { class: "c1", d: STAR, transform: "translate(1 1.200)" }), sv("path", { class: "c0", d: STAR, transform: "scale(1.080)" }), sv("path", { class: "c2", d: STAR, transform: "translate(.700 .900) scale(.800)" }));
+  const onArc = (id, at, attrs, text) => { const p = sv("textPath", { href: "#" + id, startOffset: at }); p.textContent = text; return sv("text", attrs, p); };
+
+  function strike(c, rot) {
+    const sym = c.symbol.toUpperCase().replace(/_/g, " "), n = [...sym].length;
+    const a = -rot * Math.PI / 180, turn = (x, y) => `translate(${(x * Math.cos(a) - y * Math.sin(a)).toFixed(3)} ${(x * Math.sin(a) + y * Math.cos(a)).toFixed(3)})`;
+    const relief = (cls, x, y) => sv("g", { class: cls, transform: turn(x, y) },
+      sv("circle", { class: "beads", cx: 60, cy: 60, r: 51.4 }),
+      sv("circle", { cx: 17.4, cy: 60, r: 1.5 }), sv("circle", { cx: 102.6, cy: 60, r: 1.5 }),
+      onArc("arc-t", "50%", { "font-size": Math.min(12, 100 / (n * .92)).toFixed(2) }, sym),
+      onArc("arc-b", "50%", { "font-size": 11 }, c.market_cap_rank));
+    return sv("svg", { class: "strike", viewBox: "0 0 120 120", "aria-hidden": "true" },
+      relief("hi", -.7, -.8), relief("lo", .7, .9), relief("top", 0, 0),
+      sv("g", { transform: "translate(94.500 84) scale(.82)" }, chop()));
+  }
+  function obverse(c, rot) {
+    const body = el("span", "body"), badge = el("span", "badge"), enamel = el("span", "enamel"), im = el("img");
+    im.alt = ""; im.draggable = false; im.width = im.height = 36;
+    im.onerror = () => im.remove();
+    im.src = c.image;
+    enamel.append(im); badge.append(enamel);
+    body.append(el("span", "side"), el("span", "edge"), el("span", "rim"), el("span", "field"), el("span", "core"), strike(c, rot), badge);
+    return body;
+  }
+  function reverse(c) {
+    const body = el("span", "body"), s = c.spark && c.spark.length > 1 ? c.spark : [c.current_price, c.current_price];
+    const lo = Math.min(...s), hi = Math.max(...s), mid = (lo + hi) / 2;
+    const span = Math.max(hi - lo, mid * .01) || 1; // a stablecoin's week should look like one
+    const X = (i) => 58 + 280 * i / (s.length - 1), Y = (v) => 204 - 74 * (v - mid) / span;
+    const line = s.map((v, i) => (i ? "L" : "M") + X(i).toFixed(1) + " " + Y(v).toFixed(1)).join("");
+    const ex = X(s.length - 1), ey = Y(s.at(-1));
+    const words = (cls, x, y) => {
+      const big = sv("text", { class: "v1", x: 200, y: 138 }), vol = sv("text", { class: "v2", x: 140, y: 282 }), sup = sv("text", { class: "v2", x: 260, y: 282 });
+      big.textContent = usd(c.market_cap); vol.textContent = usd(c.total_volume); sup.textContent = compact(c.circulating_supply);
+      return sv("g", { class: cls, transform: `translate(${x} ${y})` },
+        sv("circle", { class: "bd", cx: 200, cy: 200, r: 168.5 }),
+        onArc("big-t", "50%", { class: "lg" }, "MARKET CAP"), big,
+        onArc("big-b", "25%", { class: "lg" }, "VOLUME"), vol,
+        onArc("big-b", "75%", { class: "lg" }, "SUPPLY"), sup,
+        sv("path", { class: "ln", d: line, pathLength: 1 }));
+    };
+    const face = sv("svg", { class: "face", viewBox: "0 0 400 400", role: "img", "aria-label": `Market cap ${usd(c.market_cap)}, volume ${usd(c.total_volume)}, supply ${compact(c.circulating_supply)}, 7 days ${change((s.at(-1) / s[0] - 1) * 100)}` },
+      words("lit", 1.1, 1.3), words("cut", 0, 0),
+      sv("g", { class: "end" }, sv("circle", { class: "cy", cx: ex + 3.2, cy: ey + 3.2, r: 7.2 }), sv("circle", { class: "cut", cx: ex, cy: ey, r: 7.2 })));
+    body.append(el("span", "side"), el("span", "edge"), el("span", "rim"), el("span", "field"), face);
+    return body;
+  }
+
+  /* ── State ── */
+  const favs = new Set();
+  const readFavs = () => { favs.clear(); try { const v = JSON.parse(store.get("cointrace-lab-favs") || "[]"); if (Array.isArray(v)) v.forEach((x) => favs.add(String(x))); } catch {} };
+  readFavs();
+  const tray = $("#tray"), q = $("#q"), only = $("#only"), none = $("#none"), say = $("#say"), wipe = $("#wipe");
+  let cells = [], starred = false, ready = false;
+
+  function apply() {
+    const t = q.value.trim().toLowerCase();
+    let n = 0;
+    for (const x of cells) {
+      const show = (!t || x.key.includes(t)) && (!starred || favs.has(x.c.id));
+      x.li.hidden = !show; if (show) n++;
+    }
+    wipe.hidden = !q.value;
+    none.hidden = !ready || n > 0;
+    $("#none-q").toggleAttribute("hidden", starred && !t); $("#none-s").toggleAttribute("hidden", !(starred && !t));
+    if (ready) say.textContent = t || starred ? (n ? `${n} coins` : "No coins") : "";
+  }
+  function mark(x) {
+    const on = favs.has(x.c.id);
+    x.k.classList.toggle("fav", on);
+    x.quick.setAttribute("aria-pressed", on);
+    x.btn.setAttribute("aria-label", x.label + (on ? ", starred" : ""));
+  }
+  const thud = (node) => { if (!calm.matches && node.animate) node.animate([{ scale: 1 }, { scale: .955, offset: .35 }, { scale: 1 }], { duration: 240, easing: "cubic-bezier(0.23, 1, 0.32, 1)" }); };
+  function toggle(x) {
+    favs.has(x.c.id) ? favs.delete(x.c.id) : favs.add(x.c.id);
+    store.set("cointrace-lab-favs", JSON.stringify([...favs]));
+    mark(x);
+    return favs.has(x.c.id);
+  }
+
+  function build(coins) {
+    const frag = document.createDocumentFragment();
+    cells = coins.map((c, i) => {
+      const h = height(c.price_change_percentage_24h), rot = ((i * 7919 + 13) % 29) - 14;
+      const li = el("li", "cell"), btn = el("button", "open"), k = el("span", `stage k wait ${h.cls}`), cap = el("span", "cap");
+      const vars = { o: h.o.toFixed(4), l: h.l.toFixed(4), g: h.g.toFixed(3), s: h.s.toFixed(4), r: rot, ph: ((i * 37) % 31) - 15 };
+      for (const v in vars) k.style.setProperty("--" + v, vars[v]);
+      btn.type = "button";
+      const well = el("span", "well"), trace = el("span", "trace");
+      well.prepend(trace);
+      k.append(well);
+      const nm = el("span", "nm", c.name);
+      nm.title = c.name;
+      cap.append(nm, el("span", "pr", price(c.current_price)), el("span", "ch", change(c.price_change_percentage_24h)));
+      cap.classList.add(h.cls);
+      btn.append(k, cap);
+      const quick = el("button", "quick");
+      quick.type = "button";
+      quick.setAttribute("aria-label", `Star ${c.name}`);
+      quick.append($("#only svg").cloneNode(true));
+      li.append(btn, quick);
+      frag.append(li);
+      const x = { c, i, h, li, btn, k, quick, vars, rot, key: (c.name + " " + c.symbol).toLowerCase(), label: `${c.name}, ${price(c.current_price)}, ${change(c.price_change_percentage_24h)}` };
+      btn.onclick = () => open(x);
+      quick.onclick = () => { toggle(x); thud(x.k); if (starred) apply(); };
+      mark(x);
+      return x;
+    });
+    tray.append(frag);
+  }
+  async function mintAll() {
+    const tints = await Promise.all(cells.map((x) => sample(x.c.image)));
+    cells.forEach((x, i) => {
+      x.metal = metal(tints[i], i);
+      paint(x.k, "b", x.metal.band); paint(x.k, "m", x.metal.core);
+      x.k.append(obverse(x.c, x.rot));
+    });
+    void tray.offsetWidth;
+    for (const x of cells) x.k.classList.remove("wait");
+    if (!calm.matches) requestAnimationFrame(glint); // held while the page is hidden, so it is never spent unseen
+  }
+  function glint() { // one pass of light over the coins in view, corner to corner
+    const W = innerWidth, H = innerHeight || 800;
+    const seen = cells.filter((x) => !x.li.hidden).map((x) => [x, x.k.getBoundingClientRect()]).filter(([, r]) => r.width && r.top < H && r.bottom > 0);
+    for (const [x, r] of seen) {
+      const g = el("span", "glint");
+      g.style.setProperty("--gd", Math.round(100 + 520 * clamp((r.left + r.top) / (W + H))) + "ms");
+      g.addEventListener("animationend", () => g.remove(), { once: true });
+      $(".body", x.k).append(g);
+    }
+  }
+
+  /* ── Opening: the coin leaves its recess, turns over and comes to the eye ── */
+  const dlg = $("#dlg"), bigk = $("#bigk"), flip = $("#flip"), tilt = $("#tilt");
+  let cur = null, run = null, closing = false;
+  const TRAVEL = "cubic-bezier(0.77, 0, 0.175, 1)";
+  function path(from) { // the face with the small logo is only seen while the coin is still tray-sized
+    const b = bigk.getBoundingClientRect(), k = from.width / b.width;
+    const dx = from.left + from.width / 2 - b.left - b.width / 2, dy = from.top + from.height / 2 - b.top - b.height / 2, out = [];
+    for (let i = 0; i <= 24; i++) {
+      const e = i / 24, z = e < .5 ? k * (1 + .2 * e) : k * 1.1 + (1 - k * 1.1) * (1 - (1 - (e - .5) * 2) ** 2);
+      out.push({ transform: `translate(${(dx * (1 - e)).toFixed(2)}px, ${(dy * (1 - e)).toFixed(2)}px) scale(${z.toFixed(4)}) perspective(1400px) rotateY(${(180 * e).toFixed(2)}deg)` });
+    }
+    return out;
+  }
+  const inView = (r) => r.width > 0 && r.bottom > 0 && r.top < innerHeight;
+
+  function open(x) {
+    if (dlg.open || !x.metal) return;
+    cur = x; closing = false;
+    const c = x.c, small = x.k.getBoundingClientRect();
+    for (const v in x.vars) bigk.style.setProperty("--" + v, x.vars[v]);
+    const obv = $("#obv"), rev = $("#rev"), face = $(".body", x.k).cloneNode(true);
+    face.querySelectorAll(".glint").forEach((g) => g.remove());
+    obv.classList.toggle("fav", favs.has(c.id));
+    for (const [n, r] of [[obv, x.metal.band], [rev, x.metal.rev]]) paint(n, "b", r);
+    paint(obv, "m", x.metal.core);
+    rev.style.setProperty("--ri", css(x.metal.rev.ink));
+    obv.replaceChildren(face);
+    const punch = el("button", "punch");
+    punch.type = "button";
+    punch.setAttribute("aria-label", `Star ${c.name}`);
+    punch.setAttribute("aria-pressed", favs.has(c.id));
+    punch.append(sv("svg", { viewBox: "-24 -24 48 48", "aria-hidden": "true" }, sv("path", { class: "guide", d: STAR, transform: "scale(1.100)" }), sv("g", { transform: "scale(1.150)" }, chop())));
+    punch.onclick = () => { const on = toggle(x); punch.setAttribute("aria-pressed", on); obv.classList.toggle("fav", on); if (on) thud(bigk); };
+    rev.replaceChildren(reverse(c), punch);
+    $("#dlg-name").textContent = c.name;
+    $("#dlg-price").textContent = price(c.current_price);
+    $("#dlg-ch").textContent = change(c.price_change_percentage_24h);
+    $("#big-cap").className = "big-cap " + x.h.cls;
+    lean(0, 0);
+    dlg.showModal();
+    dlg.scrollTop = 0;
+    void dlg.offsetWidth;
+    dlg.classList.add("on", "drawn");
+    if (!calm.matches) {
+      x.k.classList.add("away");
+      run = flip.animate(path(small), { duration: 480, easing: TRAVEL });
+    } else run = tilt.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200 });
+  }
+  function shut() {
+    if (!dlg.open || closing) return;
+    closing = true;
+    dlg.classList.remove("on");
+    lean(0, 0);
+    if (run) run.cancel();
+    const to = cur.k.getBoundingClientRect();
+    run = !calm.matches && inView(to)
+      ? flip.animate(path(to).reverse(), { duration: 280, easing: TRAVEL, fill: "forwards" })
+      : tilt.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 150, fill: "forwards" });
+    run.onfinish = () => { if (dlg.open) dlg.close(); };
+  }
+  dlg.addEventListener("close", () => { // also catches a close the browser forced
+    dlg.classList.remove("on", "drawn");
+    if (run) { run.onfinish = null; run.cancel(); run = null; }
+    if (cur) { // it lands in place: no fade back in
+      const k = cur.k;
+      k.classList.add("snap"); k.classList.remove("away"); void k.offsetWidth; k.classList.remove("snap");
+      cur = null;
+    }
+    closing = false;
+    apply();
+  });
+  dlg.addEventListener("cancel", (e) => { e.preventDefault(); shut(); });
+  dlg.addEventListener("click", (e) => { if (!e.target.closest(".punch, .big-cap")) shut(); });
+
+  /* The opened coin leans to the pointer and its luster turns with it. */
+  function lean(x, y) {
+    tilt.style.setProperty("--tx", (-y * 7).toFixed(2) + "deg");
+    tilt.style.setProperty("--ty", (x * 7).toFixed(2) + "deg");
+    tilt.style.setProperty("--tl", (x * 26 + y * 14).toFixed(2) + "deg");
+  }
+  if (matchMedia("(hover: hover) and (pointer: fine)").matches) dlg.addEventListener("pointermove", (e) => {
+    if (closing || calm.matches || e.pointerType !== "mouse") return;
+    lean(clamp(e.clientX / innerWidth * 2 - 1, -1, 1), clamp(e.clientY / innerHeight * 2 - 1, -1, 1));
+  });
+
+  /* ── Controls ── */
+  const settle = () => { const y = $(".tray").getBoundingClientRect().top + scrollY - 120; if (scrollY > y) scrollTo(0, Math.max(0, y)); };
+  q.addEventListener("input", () => { apply(); settle(); });
+  wipe.onclick = () => { q.value = ""; apply(); q.focus(); };
+  only.onclick = () => { starred = !starred; only.setAttribute("aria-pressed", starred); apply(); settle(); };
+  addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || dlg.open || e.isComposing) return;
+    if (e.key === "/" && !/^(INPUT|TEXTAREA)$/.test(e.target.tagName || "")) { e.preventDefault(); q.focus(); q.select(); }
+    else if (e.key === "Escape" && (q.value || e.target === q)) { e.preventDefault(); if (q.value) { q.value = ""; apply(); } else q.blur(); }
+  });
+  const chrome = () => { $('meta[name="theme-color"]').content = root.dataset.theme === "dark" ? "#271c17" : "#f1ece3"; };
+  chrome();
+  $("#theme").onclick = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; store.set("cointrace-lab-03-theme", root.dataset.theme); chrome(); };
+  matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => { if (!store.get("cointrace-lab-03-theme")) { root.dataset.theme = e.matches ? "dark" : "light"; chrome(); } });
+  addEventListener("storage", (e) => { if (e.key === "cointrace-lab-favs") { readFavs(); cells.forEach(mark); if (!dlg.open) apply(); } });
+
+  fetch("../assets/coins.json").then((r) => { if (!r.ok) throw 0; return r.json(); }).then((coins) => {
+    const at = new Date(Math.max(...coins.map((c) => Date.parse(c.last_updated) || 0)));
+    $("#at").dateTime = at.toISOString();
+    $("#at").textContent = at.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+    build(coins);
+    ready = true;
+    apply();
+    return mintAll();
+  }).catch(() => { ready = true; apply(); });
+})();
+</script>
+</body>
+</html>

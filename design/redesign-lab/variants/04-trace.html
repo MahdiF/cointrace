@@ -1,0 +1,801 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cointrace</title>
+<meta name="theme-color" content="#0b0b0a">
+<script>
+  // Theme before first paint: saved choice, else the system's.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("cointrace-lab-theme-trace"); } catch (e) {}
+    if (t !== "dark" && t !== "light") t = matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spline+Sans+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    /* Color: night */
+    --ground: #0b0b0a;
+    --raised: #1b1b18;
+    --ink: #e4e3db;
+    --muted: #96958c;
+    --line: #bfbeb5;
+    --lift: #fffef6;
+    --dim: #3a3a35;
+    --echo: #3b3b35;
+    --cyan: #78e9ff;
+    --day: var(--cyan);
+    --day-under: transparent;
+    --disc: #e4e3db;
+    --ago-ring: var(--ground);
+    --focus: var(--cyan);
+    --star-edge: var(--cyan);
+
+    /* Type: one face, two sizes */
+    --font: "Spline Sans Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --t1: 12px;
+    --t2: 16px;
+    --track: -0.02em;
+
+    /* Strokes */
+    --w-line: 1.15;
+    --w-lift: 1.9;
+    --w-echo: 0.8;
+    --w-day: 1.8;
+    --w-under: 0;
+
+    /* Geometry the script reads (px) */
+    --bar: 72px;
+    --pad: 32px;
+    --pitch: 44px;      /* least distance between two baselines */
+    --sit: 36px;        /* baseline, measured from the top of a row */
+    --amp: 136px;        /* the soft cap: no week rises above this */
+    --knee: 14px;       /* % range that reaches half of the cap */
+    --lane-l: 276px;
+    --lane-r: 172px;
+    --lead: 52px;
+    --tail: 34px;
+    --coin: 18px;
+    --ago: 9px;
+    --rise: 14px;       /* how far a lifted line moves up */
+    --strip-top: 13px;
+    --strip-h: 32px;
+    --name-h: 0px;
+    --swell: 1.5;
+    --crest: 170px;     /* a swollen line stops growing here */
+    --stack: 0;         /* 1 when labels stack in two lines */
+
+    --radius: 4px;
+    --hit: 44px;
+
+    /* Motion */
+    --out: cubic-bezier(0.23, 1, 0.32, 1);
+    --press: 160ms;
+    --part: 280ms;
+    --enter: 200ms;
+    --exit: 110ms;
+  }
+  :root[data-theme="light"] {
+    /* An engraver's plate: cool paper, ink, and cyan as the second plate under the ink */
+    --ground: #e9edef;
+    --raised: #f8fafb;
+    --ink: #14171a;
+    --muted: #545c61;
+    --line: #33393d;
+    --lift: #050607;
+    --dim: #b4bdc1;
+    --echo: #b9c2c6;
+    --day: var(--ink);
+    --day-under: var(--cyan);
+    --disc: #14171a;
+    --ago-ring: #14171a;
+    --focus: #14171a;
+    --star-edge: #14171a;
+    --w-line: 0.95;
+    --w-lift: 1.5;
+    --w-day: 1.2;
+    --w-under: 6;
+  }
+  @media (max-width: 1079px) {
+    :root { --pad: 24px; --lane-l: 220px; --lane-r: 156px; --lead: 36px; --tail: 30px; }
+  }
+  @media (max-width: 719px) {
+    :root {
+      --bar: 64px; --pad: 16px; --pitch: 56px; --sit: 48px; --amp: 120px;
+      --lane-l: 80px; --lane-r: 80px; --lead: 16px; --tail: 22px;
+      --coin: 16px; --ago: 8px;
+      --rise: 10px; --strip-top: 16px; --strip-h: 36px; --stack: 1;
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--ground); overflow-y: scroll; color-scheme: dark; -webkit-text-size-adjust: 100%; }
+  html[data-theme="light"] { color-scheme: light; }
+  body {
+    margin: 0; min-height: 100dvh; overflow-x: clip;
+    background: var(--ground); color: var(--ink);
+    font: 400 var(--t1)/16px var(--font); letter-spacing: var(--track);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, input { font: inherit; letter-spacing: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; border-radius: 0; }
+  button { cursor: pointer; touch-action: manipulation; }
+  :focus { outline: none; }
+  :focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; border-radius: var(--radius); }
+  [hidden] { display: none !important; }
+
+  /* ── Bar ── */
+  .bar {
+    position: sticky; top: 0; z-index: 5; height: var(--bar);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 var(--pad); background: var(--ground);
+  }
+  .brand { display: flex; align-items: center; gap: 10px; margin: 0; font: 500 var(--t2)/24px var(--font); letter-spacing: -0.03em; }
+  .brand svg { width: 24px; height: 24px; display: block; }
+  .tools { display: flex; align-items: center; margin-right: -13px; }
+  .tools time { color: var(--muted); margin-right: 12px; }
+  .tool { width: var(--hit); height: var(--hit); display: grid; place-items: center; color: var(--muted); transition: transform var(--press) var(--out), color var(--enter) var(--out); }
+  .tool svg { width: 18px; height: 18px; display: block; }
+  .tool[aria-pressed="true"] { color: var(--star-edge); }
+  .tool[aria-pressed="true"] .star-shape { fill: var(--cyan); }
+  .tool:active, .star:active { transform: scale(0.97); }
+
+  .search { position: relative; display: flex; align-items: center; height: var(--hit); width: 208px; margin-right: 8px; color: var(--muted); background: var(--ground); cursor: text; }
+  .search > svg { position: absolute; left: 13px; width: 18px; height: 18px; pointer-events: none; }
+  .search input { width: 100%; height: 100%; padding: 0 var(--hit) 0 42px; font-size: var(--t2); color: var(--ink); caret-color: var(--cyan); appearance: none; -webkit-appearance: none; }
+  .search input:focus-visible { outline: none; }
+  .search input::-webkit-search-cancel-button { display: none; }
+  .search input::placeholder { color: var(--muted); opacity: 1; }
+  .search::after { content: ""; position: absolute; left: 13px; right: 0; bottom: 4px; height: 2px; background: var(--focus); transform: scaleX(0); transform-origin: left; transition: transform var(--enter) var(--out); }
+  .search:focus-within::after { transform: none; }
+  .search .clear { position: absolute; right: 0; top: 0; }
+
+  @media (max-width: 719px) {
+    .search { width: var(--hit); margin: 0; }
+    .search:not(:focus-within):not(.has) input { padding: 0; opacity: 0; cursor: pointer; }
+    .search:focus-within, .search.has { position: absolute; z-index: 1; left: 3px; right: calc(var(--pad) - 13px + 2 * var(--hit)); width: auto; }
+    .tools time { margin-right: 4px; }
+  }
+
+  /* ── The field ── */
+  .field { position: relative; }
+  .rows { list-style: none; margin: 0; padding: 0; position: relative; }
+  .row { position: absolute; left: 0; right: 0; top: 0; height: var(--pitch); pointer-events: none; }
+  .rows.ready .row { transition: transform var(--part) var(--out), opacity var(--enter) var(--out), visibility 0s; }
+  .row.out { opacity: 0; visibility: hidden; }
+
+  .ridge { position: absolute; left: 0; top: var(--sit); width: 100%; height: 1px; overflow: visible; }
+  .ridge path { fill: none; stroke-linejoin: round; }
+  .ridge .fill { fill: var(--ground); transition: fill var(--enter) var(--out); }
+  .ridge .echo { stroke: var(--echo); stroke-width: var(--w-echo); }
+  .ridge .far { stroke: var(--dim); stroke-width: 1; }
+  .ridge .week { stroke: var(--line); stroke-width: var(--w-line); transition: stroke var(--enter) var(--out), stroke-width var(--enter) var(--out); }
+  .ridge .under { stroke: var(--day-under); stroke-width: var(--w-under); }
+  .ridge .day { stroke: var(--day); stroke-width: var(--w-day); }
+  .up .ridge .fill { fill: var(--raised); }
+  .up .ridge .week { stroke: var(--lift); stroke-width: var(--w-lift); }
+
+  .ago, .coin { position: absolute; left: 0; top: var(--sit); border-radius: 50%; transition: scale var(--enter) var(--out), filter var(--enter) var(--out); }
+  .ago { width: var(--ago); height: var(--ago); margin: calc(var(--ago) / -2) 0 0 calc(var(--ago) / -2); background: var(--cyan); box-shadow: 0 0 0 1px var(--ago-ring); }
+  .coin { width: var(--coin); height: var(--coin); margin: calc(var(--coin) / -2) 0 0 calc(var(--coin) / -2); object-fit: cover; background: var(--disc); box-shadow: 0 0 0 1px var(--disc), 0 0 0 3px var(--ground); filter: grayscale(1); }
+  :root[data-theme="light"] .coin { background: #fff; }
+  .up .ago { scale: 1.5; }
+  .up .coin { scale: 1.6; filter: none; box-shadow: 0 0 0 1px var(--disc); }
+
+  .hit { position: absolute; inset: 0; width: 100%; text-align: left; pointer-events: auto; }
+  .up .hit { touch-action: pan-y; }
+  .up .hit::before { content: ""; position: absolute; inset: -64px calc(var(--pad) + var(--lane-r)) 0 calc(var(--pad) + var(--lane-l)); } /* the swollen ridge is draggable too */
+  .l, .r { position: absolute; bottom: calc(var(--pitch) - var(--sit) + 7px); transition: transform var(--press) var(--out); }
+  .l { left: var(--pad); width: var(--lane-l); display: flex; align-items: baseline; transform-origin: left; }
+  .r { right: var(--pad); width: var(--lane-r); display: grid; grid-template-columns: 1fr 72px; text-align: right; transform-origin: right; }
+  .hit:active .l, .hit:active .r { transform: scale(0.97); }
+  .rank { width: 22px; margin: 0 14px 0 20px; text-align: right; color: var(--muted); flex: none; }
+  .name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; font-weight: 500; }
+  .sym { margin-left: 10px; color: var(--muted); flex: none; text-transform: uppercase; }
+  .sym svg { display: none; }
+  .chg { color: var(--muted); }
+  .chg.pos { color: var(--ink); }
+
+  .star { position: absolute; left: calc(var(--pad) - 15px); top: calc(var(--sit) - 38px); width: var(--hit); height: var(--hit); display: grid; place-items: center; color: var(--muted); visibility: hidden; pointer-events: auto; transition: transform var(--press) var(--out); }
+  .star svg { width: 14px; height: 14px; }
+  .star[aria-pressed="true"] { visibility: visible; color: var(--star-edge); }
+  .star[aria-pressed="true"] .star-shape { fill: var(--cyan); }
+  .up .star { visibility: visible; }
+  .row.out .star { visibility: hidden; }
+
+  .strip { position: absolute; left: 0; right: 0; top: calc(var(--sit) + var(--strip-top)); opacity: 0; visibility: hidden; transition: opacity var(--exit) var(--out), visibility 0s var(--exit); }
+  .up .strip { opacity: 1; visibility: visible; transition: opacity var(--enter) var(--out) 60ms, visibility 0s; }
+  .full { display: none; margin: 0; color: var(--muted); }
+  .long .full { display: block; position: absolute; left: calc(var(--pad) + 56px); width: calc(var(--lane-l) + var(--lead) - 64px); top: 0; }
+  .stats { display: flex; gap: 28px; margin: 0; position: absolute; left: var(--x0, 360px); top: 0; white-space: nowrap; }
+  .stats div { display: flex; gap: 8px; }
+  .stats dt { color: var(--muted); }
+  .stats dd { margin: 0; }
+
+  .scrub { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; visibility: hidden; pointer-events: none; }
+  .up .scrub { visibility: visible; }
+
+  /* ── The readout rides the line; its plate is the ground, so ridges behind never tangle with it ── */
+  .read { position: absolute; left: 0; top: var(--sit); pointer-events: none; }
+  .stem { position: absolute; left: 0; top: 0; width: 1px; height: 100px; background: var(--muted); transform-origin: top; }
+  .dot { position: absolute; left: -5px; top: -5px; width: 10px; height: 10px; border-radius: 50%; background: var(--ground); border: 2px solid var(--lift); }
+  .read.kb .dot { outline: 2px solid var(--focus); outline-offset: 3px; }
+  .plate { position: absolute; left: 0; bottom: 0; padding: 4px 8px; background: var(--ground); white-space: nowrap; text-align: center; }
+  .plate b { display: block; font: 500 var(--t2)/20px var(--font); }
+  .plate span { color: var(--muted); }
+
+  /* ── Nothing found ── */
+  .empty { position: absolute; left: 0; right: 0; top: 30vh; text-align: center; color: var(--muted); }
+  .empty i { display: block; height: 1px; background: var(--dim); margin-bottom: 28px; position: relative; }
+  .empty i::before, .empty i::after { content: ""; position: absolute; left: 50%; border-radius: 50%; width: 18px; height: 18px; }
+  .empty i::before { background: var(--cyan); margin: -5px 0 0 -5px; }
+  .empty i::after { background: var(--ground); border: 1.5px solid var(--muted); margin: -13px 0 0 -13px; }
+
+  @media (max-width: 719px) {
+    .l { display: block; }
+    .rank { display: none; }
+    .name { display: block; }
+    .sym { display: flex; align-items: center; gap: 5px; margin: 0; }
+    .faved .sym svg { display: block; width: 10px; height: 10px; color: var(--star-edge); }
+    .faved .sym .star-shape { fill: var(--cyan); }
+    .r { display: block; }
+    .r span { display: block; }
+    .star, .star[aria-pressed="true"] { visibility: hidden; left: auto; right: 3px; top: calc(var(--sit) + 11px); }
+    .star svg { width: 18px; height: 18px; }
+    .up .star, .up .star[aria-pressed="true"] { visibility: visible; }
+    .long .full { position: static; width: auto; padding: 0 var(--pad) 10px; }
+    .long .star { top: calc(var(--sit) + 11px + var(--name-h)); }
+    .stats { position: static; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0; padding: 0 calc(var(--pad) + 40px) 0 var(--pad); }
+    .stats div { display: block; }
+    .stats dd { margin-top: 4px; }
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tool:hover, .star:hover { color: var(--ink); }
+    .tool[aria-pressed="true"]:hover, .star[aria-pressed="true"]:hover { color: var(--star-edge); }
+    .pinned .row:has(.hit:hover) .week { stroke: var(--lift); }
+  }
+
+  /* ── Once, on load: the needle moves left to right, the day turns cyan, the coin arrives ── */
+  .draw .week { stroke-dasharray: 1 1; animation: trace 480ms cubic-bezier(0.77, 0, 0.175, 1) var(--d) both; }
+  .draw .day, .draw .under { stroke-dasharray: 1 1; animation: trace 220ms var(--out) calc(var(--d) + 420ms) both; }
+  .draw .ago { animation: arrive 160ms var(--out) calc(var(--d) + 400ms) both; }
+  .draw .coin { animation: arrive 180ms var(--out) calc(var(--d) + 560ms) both; }
+  @keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes arrive { from { opacity: 0; scale: 0.6; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .rows.ready .row { transition: opacity var(--enter) linear; }
+    .l, .r, .tool, .star, .search::after, .ago, .coin { transition: none; }
+    .tool:active, .star:active, .hit:active .l, .hit:active .r { transform: none; opacity: 0.7; }
+  }
+</style>
+</head>
+<body>
+<header class="bar">
+  <h1 class="brand">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="14.6" cy="14.6" r="8.6" fill="var(--cyan)"/><circle cx="9.6" cy="9.6" r="8.6" fill="var(--disc)"/></svg>
+    Cointrace
+  </h1>
+  <div class="tools">
+    <time id="time"></time>
+    <div class="search" id="search">
+      <svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="7.75" cy="7.75" r="5"/><path d="M11.5 11.5 16 16"/></svg>
+      <input id="q" type="search" placeholder="Search" aria-label="Search coins" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+      <button class="tool clear" id="clear" type="button" aria-label="Clear search" hidden><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="m4.5 4.5 9 9m0-9-9 9"/></svg></button>
+    </div>
+    <button class="tool" id="fav" type="button" aria-pressed="false" aria-label="Starred only"><svg viewBox="0 0 18 18" aria-hidden="true"><path class="star-shape" d="m9 1.9 2.15 4.6 5 .62-3.68 3.44.96 4.96L9 13.06l-4.43 2.46.96-4.96L1.85 7.12l5-.62z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg></button>
+    <button class="tool" id="theme" type="button" aria-label="Switch theme"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><circle cx="9" cy="9" r="6.5"/><path d="M9 2.5a6.5 6.5 0 0 1 0 13z" fill="currentColor"/></svg></button>
+  </div>
+</header>
+
+<main class="field">
+  <ol class="rows" id="rows" aria-label="Top 100 coins"></ol>
+  <div class="empty" id="empty" role="status" hidden><i></i>No trace</div>
+</main>
+
+<template id="tpl">
+  <li class="row">
+    <svg class="ridge" aria-hidden="true"><path class="fill"/><path class="echo"/><path class="far"/><path class="week" pathLength="1"/><path class="under" pathLength="1"/><path class="day" pathLength="1"/></svg>
+    <i class="ago"></i>
+    <img class="coin" alt="" width="18" height="18" decoding="async">
+    <button class="hit" type="button" aria-expanded="false">
+      <span class="l"><span class="rank"></span><span class="name"></span><span class="sym"><span></span><svg viewBox="0 0 18 18" aria-hidden="true"><path class="star-shape" d="m9 1.9 2.15 4.6 5 .62-3.68 3.44.96 4.96L9 13.06l-4.43 2.46.96-4.96L1.85 7.12l5-.62z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></span></span>
+      <span class="r"><span class="price"></span><span class="chg"></span></span>
+    </button>
+    <button class="star" type="button" aria-pressed="false"><svg viewBox="0 0 18 18" aria-hidden="true"><path class="star-shape" d="m9 1.9 2.15 4.6 5 .62-3.68 3.44.96 4.96L9 13.06l-4.43 2.46.96-4.96L1.85 7.12l5-.62z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
+    <input class="scrub" type="range" min="0" step="1">
+    <div class="strip">
+      <p class="full" aria-hidden="true"></p>
+      <dl class="stats"><div><dt>Cap</dt><dd></dd></div><div><dt>Volume</dt><dd></dd></div><div><dt>Supply</dt><dd></dd></div></dl>
+    </div>
+  </li>
+</template>
+
+<script>
+/*PURE-START*/
+// ── Data → shape. Pure functions, so they can be checked outside a browser. ──
+
+// The week plus now. Points are 4h apart, so with the current price appended, 24h ago is one day's worth of
+// points back from the end. That point takes its value from the 24h change itself: the two discs can never
+// disagree with the signed number.
+function shape(coin, G) {
+  const v = coin.spark.concat(coin.current_price), n = v.length;
+  const day = n - 1 - Math.max(1, Math.round((n - 1) / 7));
+  const chg = coin.price_change_percentage_24h || 0;
+  v[day] = coin.current_price / (1 + chg / 100);
+  const lo = Math.min(...v), hi = Math.max(...v), pct = (hi / lo - 1) * 100;
+  const peak = G.amp * pct / (pct + G.knee); // calm looks calm; the cap is approached, never hit
+  const h = v.map((x) => hi > lo ? (x - lo) / (hi - lo) * peak : 0);
+  const step = (G.x1 - G.x0) / (n - 1), xs = h.map((_, i) => G.x0 + i * step);
+  // Monotone cubic tangents: a smooth line that never overshoots a real price.
+  const s = [], m = new Array(n).fill(0);
+  for (let i = 0; i < n - 1; i++) s.push((h[i + 1] - h[i]) / step);
+  for (let i = 1; i < n - 1; i++) if (s[i - 1] * s[i] > 0) m[i] = 2 * s[i - 1] * s[i] / (s[i - 1] + s[i]);
+  return { v, n, day, peak, h, xs, m, step };
+}
+function heightAt(S, x) {
+  const f = Math.max(0, Math.min(S.n - 1, (x - S.xs[0]) / S.step)), i = Math.min(S.n - 2, Math.floor(f));
+  return S.h[i] + (S.h[i + 1] - S.h[i]) * (f - i);
+}
+// Baselines. Older days may hide behind the ridge in front, that is the picture; the last day never does:
+// a row steps down a little further whenever its ridge would cover a neighbor's discs or its cyan stretch.
+function baselines(shapes, G) {
+  const B = [];
+  shapes.forEach((S, j) => {
+    let y = j ? B[j - 1] + G.pitch : Math.max(G.top, S.peak + 28);
+    for (let i = Math.max(0, j - 3); i < j; i++) {
+      const P = shapes[i], a = P.xs[P.day];
+      for (let k = 0; k <= 12; k++) {
+        const x = a - G.ago / 2 + (G.x1 - a + G.ago / 2) * k / 12;
+        const nearEnd = x > G.x1 - G.coin, nearAgo = Math.abs(x - a) <= G.ago;
+        const room = nearEnd ? G.coin + 3 : nearAgo ? G.ago + 3 : 5;
+        y = Math.max(y, B[i] + heightAt(S, x) - heightAt(P, x) + room);
+      }
+    }
+    B.push(Math.round(y));
+  });
+  return B;
+}
+const N = (x) => Math.round(x * 10) / 10;
+function segs(S, a, b, k) { // cubic segments a → b at amplitude k
+  let d = "";
+  const t = S.step / 3;
+  for (let i = a; i < b; i++) d += `C${N(S.xs[i] + t)} ${N(-(S.h[i] + S.m[i] * t) * k)} ${N(S.xs[i + 1] - t)} ${N(-(S.h[i + 1] - S.m[i + 1] * t) * k)} ${N(S.xs[i + 1])} ${N(-S.h[i + 1] * k)}`;
+  return d;
+}
+function paths(S, k, G) {
+  const e = S.n - 1, y0 = N(-S.h[0] * k), y1 = N(-S.h[e] * k), yd = N(-S.h[S.day] * k);
+  const xa = G.x0 - G.lead, xb = G.x1 + G.tail - 4;
+  const inAt = (y) => `C${N(xa + G.lead * 0.55)} 0 ${N(G.x0 - G.lead * 0.45)} ${y} ${N(G.x0)} ${y}`;
+  const outAt = (y) => `C${N(G.x1 + (xb - G.x1) * 0.45)} ${y} ${N(xb - (xb - G.x1) * 0.45)} 0 ${N(xb)} 0`;
+  const inn = inAt(y0), out = outAt(y1);
+  // Contours: the same week at falling heights, like the shading lines of an engraved mountain.
+  // A tall week gets more of them; a stablecoin gets none.
+  const c = Math.min(5, Math.floor(S.peak / 9));
+  let echo = "";
+  for (let i = 1; i <= c; i++) {
+    const q = k * (1 - i / (c + 1));
+    echo += `M${N(xa)} 0${inAt(N(-S.h[0] * q))}${segs(S, 0, e, q)}${outAt(N(-S.h[e] * q))}`;
+  }
+  const week = segs(S, 0, S.day, k), day = segs(S, S.day, e, k);
+  return {
+    echo,
+    fill: `M${N(xa)} 0${inn}${week}${day}${out}Z`,
+    far: `M0 0H${N(xa)}${inn}M${N(G.x1)} ${y1}${out}H${G.w}`,
+    week: `M${N(G.x0)} ${y0}${week}`,
+    day: `M${N(S.xs[S.day])} ${yd}${day}`,
+  };
+}
+function fmtPrice(p) {
+  if (!(p > 0)) return "$0.00";
+  const d = p >= 999.995 ? 0 : p >= 0.99995 ? 2 : p >= 0.01 ? 4 : 2 - Math.floor(Math.log10(p));
+  return "$" + p.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+}
+function fmtChange(c) {
+  return (c > 0 ? "+" : c < 0 ? "\u2212" : "\u00b1") + Math.abs(c || 0).toFixed(2) + "%";
+}
+const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumSignificantDigits: 3 });
+const fmtBig = (n) => n > 0 ? compact.format(n) : "\u2013";
+/*PURE-END*/
+
+(function () {
+  "use strict";
+  const root = document.documentElement, $ = (id) => document.getElementById(id);
+  const list = $("rows"), q = $("q"), favBtn = $("fav"), emptyEl = $("empty");
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  };
+  const FAVS = "cointrace-lab-favs";
+  let favs = new Set();
+  try { const a = JSON.parse(store.get(FAVS) || "[]"); if (Array.isArray(a)) favs = new Set(a.filter((x) => typeof x === "string")); } catch {}
+
+  let G = {}, rows = [], shown = [], B = [];
+  let favOnly = false;
+  // What is lifted: a pinned line (click, tap) wins over keyboard focus, which wins over the pointer.
+  let pinned = null, focused = null, hovered = null, muted = null, active = null, scrubAt = null, scrubKb = false;
+
+  // ── Theme ──
+  const meta = document.querySelector('meta[name="theme-color"]');
+  const paintMeta = () => { meta.content = getComputedStyle(root).getPropertyValue("--ground").trim(); };
+  paintMeta();
+  $("theme").addEventListener("click", () => {
+    root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark";
+    store.set("cointrace-lab-theme-trace", root.dataset.theme);
+    paintMeta();
+  });
+  matchMedia("(prefers-color-scheme: light)").addEventListener("change", (e) => {
+    if (store.get("cointrace-lab-theme-trace")) return;
+    root.dataset.theme = e.matches ? "light" : "dark"; paintMeta();
+  });
+
+  // ── The readout: one node, moved into whichever line is lifted ──
+  const read = document.createElement("div"); read.className = "read"; read.hidden = true; read.setAttribute("aria-hidden", "true");
+  const stem = document.createElement("i"); stem.className = "stem";
+  const dot = document.createElement("i"); dot.className = "dot";
+  const plate = document.createElement("div"); plate.className = "plate";
+  const pPrice = document.createElement("b"), pTime = document.createElement("span");
+  plate.append(pPrice, pTime); read.append(stem, dot, plate);
+  const when = new Intl.DateTimeFormat("en-US", { weekday: "short", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  const timeOf = (r, k) => when.format(r.at - (r.S.n - 1 - k) * 7 * 864e5 / (r.S.n - 1)).replace(",", "");
+
+  // ── Geometry ──
+  function measure() {
+    const cs = getComputedStyle(root), px = (k) => parseFloat(cs.getPropertyValue(k));
+    G = { w: list.clientWidth || root.clientWidth, top: 84 };
+    for (const k of ["bar", "pad", "pitch", "sit", "amp", "knee", "lead", "tail", "coin", "ago", "rise", "swell", "crest", "stack"]) G[k] = px("--" + k);
+    G.stripTop = px("--strip-top"); G.stripH = px("--strip-h");
+    G.x0 = G.pad + px("--lane-l") + G.lead;
+    G.x1 = G.w - G.pad - px("--lane-r") - G.tail;
+    list.style.setProperty("--x0", G.x0 + "px");
+  }
+
+  function drawRow(r) {
+    const p = paths(r.S, r.k, G), e = r.S.n - 1;
+    r.fill.setAttribute("d", p.fill); r.echo.setAttribute("d", p.echo); r.far.setAttribute("d", p.far); r.week.setAttribute("d", p.week);
+    r.day.setAttribute("d", p.day); r.under.setAttribute("d", p.day);
+    // `translate`, not `transform`: the CSS `scale` on .up would multiply a transform's offset and throw the disc off the line.
+    r.ago.style.translate = `${N(r.S.xs[r.S.day])}px ${N(-r.S.h[r.S.day] * r.k)}px`;
+    r.coin.style.translate = `${N(r.S.xs[e])}px ${N(-r.S.h[e] * r.k)}px`;
+    if (r.id === active) drawRead();
+  }
+
+  // Swell and duck: only the few lines whose height is changing are redrawn.
+  const moving = new Set();
+  let raf = 0, last = 0;
+  function tick(t) {
+    const f = 1 - Math.exp(-Math.min(48, t - last || 16) / 52); last = t;
+    for (const r of moving) {
+      r.k += (r.to - r.k) * f;
+      if (Math.abs(r.to - r.k) < 0.004) { r.k = r.to; moving.delete(r); }
+      drawRow(r);
+    }
+    raf = moving.size ? requestAnimationFrame(tick) : 0;
+  }
+  function swell(r, to) {
+    if (r.to === to) return;
+    r.to = to;
+    if (still.matches || document.hidden) { r.k = to; moving.delete(r); drawRow(r); return; }
+    moving.add(r);
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); }
+  }
+
+  const FALL = [1, 0.78, 0.56, 0.36, 0.2, 0.08];
+  // Place every line; the lifted one parts its neighbors, fading out over six rows, so nothing else moves.
+  function place() {
+    const a = shown.findIndex((r) => r.id === active);
+    const ra = shown[a];
+    let up = 0, down = 0, above = 0, stripEnd = 0;
+    if (ra) {
+      stripEnd = G.stripTop + G.stripH + ra.nameH;
+      const textTop = G.pitch - (G.stack ? 39 : 23); // next label's top, measured from the lifted baseline
+      const grown = Math.max(1.1, Math.min(G.swell, G.crest / (ra.S.peak || 1)));
+      up = G.rise; down = Math.max(0, stripEnd + 10 - textTop - G.rise);
+      ra.grown = grown; above = up + 8;
+      // The line behind backs off just enough for its last day to clear the swollen ridge and coin.
+      const P = shown[a - 1] && shown[a - 1].S;
+      if (P) for (let q = 0; q <= 8; q++) {
+        const from = P.xs[P.day], x = from + (G.x1 - from) * q / 8;
+        above = Math.max(above, B[a - 1] - heightAt(P, x) - B[a] + up + heightAt(ra.S, x) * grown + (q === 8 ? G.coin * 1.3 + 3 : 10));
+      }
+      above = Math.min(above, G.pitch);
+    }
+    shown.forEach((r, i) => {
+      const d = i - a;
+      let s = 0;
+      if (ra) s = d === 0 ? -up : d < 0 ? -above * (FALL[-d - 1] || 0) : down * (FALL[d - 1] || 0);
+      r.y = B[i] + s;
+    });
+    shown.forEach((r, i) => {
+      const d = i - a;
+      let k = 1;
+      if (ra && d === 0) k = ra.grown;
+      else if (ra && d > 0 && d < 6) k = Math.max(0, Math.min(1, (r.y - ra.y - stripEnd - 8) / (r.S.peak || 1)));
+      r.li.style.transform = `translateY(${r.y - G.sit}px)`;
+      swell(r, k);
+    });
+  }
+
+  function activate() {
+    const next = pinned ?? focused ?? (hovered === muted ? null : hovered);
+    list.classList.toggle("pinned", !!pinned);
+    if (next === active) return;
+    const was = byId.get(active), r = byId.get(next);
+    active = next;
+    if (was) { was.li.classList.remove("up"); was.hit.setAttribute("aria-expanded", "false"); }
+    scrubAt = null; read.hidden = true;
+    if (r) {
+      r.long = r.name.scrollWidth > r.name.clientWidth + 1;
+      r.li.classList.toggle("long", r.long);
+      r.nameH = r.long && G.stack ? r.full.offsetHeight : 0; // on a phone the full name takes its own line
+      r.li.style.setProperty("--name-h", r.nameH + "px");
+      r.li.classList.add("up"); r.hit.setAttribute("aria-expanded", "true");
+      r.scrub.value = r.S.n - 1; say(r, r.S.n - 1);
+      r.li.append(read);
+    }
+    place();
+  }
+
+  // ── Scrubbing: the cursor steps through the real points ──
+  const say = (r, k) => r.scrub.setAttribute("aria-valuetext", fmtPrice(r.S.v[k]) + ", " + timeOf(r, k));
+  function scrubTo(k, kb = false) {
+    const r = byId.get(active);
+    if (!r) return;
+    if (k === scrubAt && kb === scrubKb) return;
+    scrubAt = k; scrubKb = kb;
+    read.hidden = k === null;
+    read.classList.toggle("kb", scrubKb);
+    if (k === null) return;
+    pPrice.textContent = fmtPrice(r.S.v[k]); pTime.textContent = timeOf(r, k);
+    r.plateW = plate.offsetWidth; r.plateH = plate.offsetHeight;
+    drawRead();
+  }
+  function scrubX(x) {
+    const r = byId.get(active);
+    if (!r) return;
+    if (x < G.x0 - 12 || x > G.x1 + 12) return scrubTo(null);
+    scrubTo(Math.max(0, Math.min(r.S.n - 1, Math.round((x - G.x0) / r.S.step))));
+  }
+  function drawRead() {
+    const r = byId.get(active);
+    if (!r || scrubAt === null) return;
+    const S = r.S, x = S.xs[scrubAt], y = -S.h[scrubAt] * r.k, w = r.plateW || 0;
+    const lo = G.x0 - G.lead + 2, hi = G.x1 + G.tail - 2; // never into the lanes
+    const left = Math.max(lo, Math.min(hi - w, x - w / 2));
+    let top = 0; // the highest the line gets under the plate
+    for (let i = 0; i < S.n; i++) if (S.xs[i] > left - S.step && S.xs[i] < left + w + S.step) top = Math.max(top, S.h[i] * r.k);
+    let lift = top + 14;
+    if (left + w > G.x1 - G.coin) lift = Math.max(lift, S.h[S.n - 1] * r.k + G.coin * 0.8 + 6); // clear the coin
+    const base = list.getBoundingClientRect().top + r.y;
+    lift = Math.max(0, Math.min(lift, base - G.bar - 4 - (r.plateH || 0)));
+    stem.style.transform = `translate(${N(x) - 0.5}px, ${N(y)}px) scaleY(${N(-y) / 100})`;
+    dot.style.transform = `translate(${N(x)}px, ${N(y)}px)`;
+    plate.style.transform = `translate(${N(left)}px, ${N(-lift)}px)`;
+  }
+
+  // ── Rows ──
+  const byId = new Map(), tpl = $("tpl");
+  function build(coins) {
+    const frag = document.createDocumentFragment();
+    for (const c of coins) {
+      const li = tpl.content.firstElementChild.cloneNode(true), $1 = (s) => li.querySelector(s);
+      const r = {
+        id: c.id, c, li, k: 1, to: 1, at: Date.parse(c.last_updated), find: (c.name + " " + c.symbol).toLowerCase(),
+        fill: $1(".fill"), echo: $1(".echo"), far: $1(".far"), week: $1(".week"), under: $1(".under"), day: $1(".day"),
+        ago: $1(".ago"), coin: $1(".coin"), hit: $1(".hit"), star: $1(".star"), scrub: $1(".scrub"), name: $1(".name"), full: $1(".full"), nameH: 0,
+      };
+      const chg = c.price_change_percentage_24h || 0, sym = c.symbol.toUpperCase();
+      li.dataset.id = c.id;
+      r.coin.src = c.image;
+      $1(".rank").textContent = c.market_cap_rank;
+      r.name.textContent = c.name; $1(".full").textContent = c.name;
+      $1(".sym span").textContent = sym;
+      $1(".price").textContent = fmtPrice(c.current_price);
+      const ch = $1(".chg"); ch.textContent = fmtChange(chg); ch.classList.toggle("pos", chg > 0);
+      r.hit.setAttribute("aria-label", `${c.name}, ${sym}, ${fmtPrice(c.current_price)}, ${fmtChange(chg)} in 24 hours`);
+      r.scrub.max = c.spark.length; r.scrub.setAttribute("aria-label", c.name + ", 7-day price");
+      const dd = li.querySelectorAll("dd");
+      dd[0].textContent = "$" + fmtBig(c.market_cap); dd[1].textContent = "$" + fmtBig(c.total_volume); dd[2].textContent = fmtBig(c.circulating_supply);
+      markStar(r);
+      rows.push(r); byId.set(c.id, r); frag.append(li);
+    }
+    list.append(frag);
+  }
+  function markStar(r) {
+    const on = favs.has(r.id);
+    r.li.classList.toggle("faved", on);
+    r.star.setAttribute("aria-pressed", String(on));
+    r.star.setAttribute("aria-label", (on ? "Unstar " : "Star ") + r.c.name);
+  }
+
+  function reshape() { // width or breakpoint changed
+    measure();
+    for (const r of rows) r.S = shape(r.c, G);
+    moving.clear();
+    for (const r of rows) { r.k = r.to = 1; }
+    if (active) byId.get(active).li.classList.remove("up");
+    active = null;
+    filter();
+    for (const r of rows) drawRow(r);
+  }
+
+  function filter() {
+    const t = q.value.trim().toLowerCase();
+    shown = rows.filter((r) => (!favOnly || favs.has(r.id)) && (!t || r.find.includes(t)));
+    const on = new Set(shown);
+    for (const r of rows) r.li.classList.toggle("out", !on.has(r));
+    for (const k of [pinned, focused, hovered]) if (k && !on.has(byId.get(k))) { if (pinned === k) pinned = null; if (focused === k) focused = null; if (hovered === k) hovered = null; }
+    B = baselines(shown.map((r) => r.S), G);
+    list.style.height = (B.length ? B[B.length - 1] : 0) + 200 + "px";
+    emptyEl.hidden = shown.length > 0;
+    activate(); place();
+  }
+
+  // ── Pointer: read against the resting baselines, never the moved rows, so a lift can't chase itself ──
+  let mx = 0, my = 0, inside = false, scrollT = 0;
+  function pick(clientY) {
+    const y = clientY - list.getBoundingClientRect().top, low = G.pitch - G.sit;
+    if (!B.length || y < B[0] - G.pitch - 12) return null;
+    for (let i = 0; i < B.length; i++) if (y <= B[i] + low) return shown[i].id;
+    return null;
+  }
+  function follow() {
+    if (!inside) return;
+    const id = pick(my);
+    if (id !== muted) muted = null;
+    hovered = id;
+    activate();
+    const r = byId.get(active);
+    if (!r) return;
+    const dy = my - list.getBoundingClientRect().top - r.y;
+    if (!pinned || (dy > -G.crest - 8 && dy < 56)) scrubX(mx); else scrubTo(null);
+  }
+  list.addEventListener("pointermove", (e) => {
+    if (e.pointerType === "touch") {
+      if (touch && pinned && touch.id === pinned) {
+        if (Math.abs(e.clientX - touch.x) > 6) touch.moved = true;
+        if (touch.moved) scrubX(e.clientX);
+      }
+      return;
+    }
+    mx = e.clientX; my = e.clientY; inside = true; focused = null;
+    follow();
+  });
+  list.addEventListener("pointerleave", (e) => {
+    if (e.pointerType === "touch") return;
+    inside = false; hovered = muted = null; activate();
+    if (pinned && !scrubKb) scrubTo(null);
+  });
+  addEventListener("scroll", () => { clearTimeout(scrollT); if (inside) scrollT = setTimeout(follow, 90); }, { passive: true });
+
+  let touch = null;
+  list.addEventListener("pointerdown", (e) => {
+    const li = e.target.closest(".row");
+    touch = e.pointerType === "touch" && li ? { id: li.dataset.id, x: e.clientX, moved: false } : null;
+  });
+
+  list.addEventListener("click", (e) => {
+    const byMouse = e.detail > 0 && !touch;
+    // Between the moved rows there is bare ground; the pointer still means the line it has lifted.
+    const li = e.target.closest(".row") || (byMouse && !pinned && active ? byId.get(active).li : null);
+    if (!li) { if (pinned) { pinned = null; activate(); } return; }
+    const star = e.target.closest(".star");
+    if (star) {
+      const r = byId.get(li.dataset.id);
+      favs.has(r.id) ? favs.delete(r.id) : favs.add(r.id);
+      store.set(FAVS, JSON.stringify([...favs]));
+      markStar(r);
+      if (favOnly) filter();
+      return;
+    }
+    if (touch && touch.moved && e.detail > 0) return;
+    const id = byMouse && !pinned && active ? active : li.dataset.id;
+    if (pinned === id || (e.detail === 0 && active === id)) { pinned = focused = null; muted = byMouse ? id : null; if (!byMouse) hovered = null; activate(); return; }
+    pinned = id; muted = null;
+    activate();
+    if (e.detail > 0) scrubX(e.clientX);
+    reveal();
+  });
+  function reveal() { // keep the opened figures above the bottom edge and below the bar
+    const r = byId.get(active);
+    if (!r) return;
+    const y = list.getBoundingClientRect().top + r.y;
+    const low = y + G.stripTop + G.stripH + r.nameH + 84 - innerHeight;
+    const high = y - r.S.peak * (r.grown || 1) - 64 - G.bar;
+    const by = low > 0 ? low : high < 0 ? high : 0;
+    if (by) scrollBy({ top: by, behavior: still.matches ? "auto" : "smooth" });
+  }
+  document.addEventListener("click", (e) => {
+    if (pinned && !e.target.closest(".rows, .bar")) { pinned = null; activate(); }
+  });
+
+  // ── Keyboard: tab or ↑↓ moves through the lines, the range input scrubs ──
+  list.addEventListener("focusin", (e) => {
+    const li = e.target.closest(".row");
+    if (!li || !e.target.matches(":focus-visible")) { focused = null; return; }
+    if (pinned !== li.dataset.id) pinned = null;
+    focused = li.dataset.id; inside = false;
+    activate();
+    if (e.target.classList.contains("scrub")) scrubTo(+e.target.value, true);
+    reveal();
+  });
+  list.addEventListener("focusout", (e) => {
+    if (e.target.classList.contains("scrub")) scrubTo(null);
+    if (!e.relatedTarget || !list.contains(e.relatedTarget)) { focused = null; activate(); }
+  });
+  list.addEventListener("input", (e) => {
+    if (!e.target.classList.contains("scrub")) return;
+    const r = byId.get(active); if (!r) return;
+    scrubTo(+e.target.value, true); say(r, +e.target.value);
+  });
+  list.addEventListener("keydown", (e) => {
+    if (!e.target.classList.contains("hit") || e.metaKey || e.ctrlKey || e.altKey) return;
+    const d = e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+    if (!d) return;
+    e.preventDefault();
+    const i = shown.findIndex((r) => r.li.contains(e.target)), n = shown[i + d];
+    if (n) n.hit.focus({ preventScroll: true });
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === "/" && e.target !== q) { e.preventDefault(); q.focus(); }
+    else if (e.key === "Escape") {
+      if (e.target === q) { if (q.value) setQuery(""); else q.blur(); }
+      else if (active) { pinned = focused = null; muted = hovered; activate(); }
+      else if (q.value) setQuery("");
+    }
+  });
+
+  // ── Search, starred ──
+  function setQuery(v) { q.value = v; onQuery(); }
+  function onQuery() {
+    $("search").classList.toggle("has", !!q.value); $("clear").hidden = !q.value;
+    pinned = focused = null;
+    filter();
+    if (scrollY > 0) scrollTo(0, 0);
+  }
+  q.addEventListener("input", onQuery);
+  $("clear").addEventListener("click", () => { setQuery(""); q.focus(); });
+  favBtn.addEventListener("click", () => {
+    favOnly = !favOnly; favBtn.setAttribute("aria-pressed", String(favOnly));
+    pinned = focused = null; filter();
+    if (scrollY > 0) scrollTo(0, 0);
+  });
+
+  // ── Start ──
+  function opening() {
+    list.classList.add("ready");
+    if (still.matches) return;
+    const seen = shown.filter((r, i) => B[i] < innerHeight + G.amp), gap = Math.min(26, 420 / Math.max(1, seen.length));
+    seen.forEach((r, i) => { r.li.style.setProperty("--d", Math.round(i * gap) + "ms"); r.li.classList.add("draw"); });
+  }
+  list.addEventListener("animationend", (e) => { if (e.target.classList.contains("coin")) e.target.closest(".row").classList.remove("draw"); });
+
+  fetch("../assets/coins.json").then((r) => r.json()).then((coins) => {
+    build(coins);
+    const newest = Math.max(...rows.map((r) => r.at)), t = $("time");
+    t.dateTime = new Date(newest).toISOString();
+    t.textContent = new Intl.DateTimeFormat("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(newest);
+    t.setAttribute("aria-label", "Prices as of " + t.textContent);
+    reshape();                       // the finished picture, painted even if this page is hidden
+    requestAnimationFrame(opening);  // then drawn once, when it is really on screen
+    let w = G.w;
+    new ResizeObserver(() => {
+      if (!list.clientWidth || list.clientWidth === w) return;
+      w = list.clientWidth;
+      list.classList.remove("ready"); reshape();
+      requestAnimationFrame(() => list.classList.add("ready"));
+    }).observe(list);
+  }).catch(() => { emptyEl.hidden = false; });
+})();
+</script>
+</body>
+</html>

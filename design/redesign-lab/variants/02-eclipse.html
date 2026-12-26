@@ -1,0 +1,787 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cointrace</title>
+<meta name="theme-color" content="#78E9FF">
+<!-- Eclipse. Axis: a spatial map. Every coin is the two-disc mark; how far the back disc slides out is the 24h change.
+     Two axes moved from the anchors: color (many hues on white, or black, became one saturated field) and
+     composition (loose stickers and centered type became a packed map where size and position are data). -->
+<script>
+  // Before first paint: the saved theme, else the system's.
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem("cointrace-lab-02-eclipse-theme"); } catch (e) {}
+    if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jost:wght@400..600&display=swap">
+<style>
+  :root {
+    /* color: light is daylight, one flat field of the brand cyan */
+    --field: #78E9FF;
+    --ink: #000000;
+    --face: #000000;          /* the front disc */
+    --on-face: #FFFFFF;
+    --on-face-2: #78E9FF;     /* prices: holes through to the field */
+    --on-face-3: #9FB3B9;     /* figure labels */
+    --face-key: #20282B;      /* round keys on the open disc */
+    --up: #FFFFFF;            /* the trace, slid up and right */
+    --down: #0057E0;          /* the trace, slid down and left */
+    --line: #78E9FF;
+    --mark-back: #FFFFFF;     /* the field is already the cyan disc */
+    --ring-face: #78E9FF;
+    --logo-plate: #FFFFFF;
+
+    /* type */
+    --font: "Jost", "Futura", "Century Gothic", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+    --w-text: 500;
+    --w-loud: 500;
+    --t-small: 15px;
+    --t-body: 17px;
+    --t-word: 22px;
+    --t-name: 28px;
+    --t-figure: 24px;
+    --track-tight: -0.02em;
+
+    /* space and shape */
+    --edge: 32px;
+    --head: 88px;
+    --key: 48px;
+    --icon: 22px;
+    --round: 50%;
+    --pill: 999px;
+    --search-idle: 62px; --search-open: 150px;
+    --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px;
+
+    /* motion */
+    --out: cubic-bezier(0.23, 1, 0.32, 1);
+    --travel: cubic-bezier(0.77, 0, 0.175, 1);
+    --t-press: 160ms;
+    --t-exit: 200ms;
+    --t-enter: 260ms;
+    --t-move: 290ms;
+    --t-intro: 720ms;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    /* night: the same sky with the light behind it */
+    --field: #07090C;
+    --ink: #F1F5F4;
+    --face: #F1F5F4;
+    --on-face: #07090C;
+    --on-face-2: #48525A;
+    --on-face-3: #56616A;
+    --face-key: #D6DEDF;
+    --up: #78E9FF;
+    --down: #2F62F0;
+    --line: #07090C;
+    --mark-back: #78E9FF;
+    --ring-face: #2F62F0;
+    color-scheme: dark;
+  }
+  @media (max-width: 699px) {
+    :root { --edge: 16px; --head: 68px; --key: 44px; --t-word: 20px; --t-name: 23px; --t-figure: 20px; }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-padding: var(--head) 0 72px; background: var(--field); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body {
+    margin: 0; min-height: 100dvh; overflow-x: clip;
+    background: var(--field); color: var(--ink);
+    font: var(--w-text) var(--t-body)/1.2 var(--font);
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale;
+    -webkit-tap-highlight-color: transparent;
+  }
+  button, input { font: inherit; color: inherit; font-variant-numeric: inherit; }
+  button { appearance: none; border: 0; padding: 0; margin: 0; background: none; cursor: pointer; touch-action: manipulation; }
+  svg { display: block; }
+  [hidden] { display: none !important; }
+  .sr { position: absolute; top: 0; left: 0; margin: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+  /* ── Header ── */
+  .head {
+    position: sticky; top: 0; z-index: 5; height: var(--head);
+    padding: 0 calc(var(--edge) - (var(--key) - var(--icon)) / 2) 0 var(--edge); /* icons, not their hit areas, sit on the margin */
+    display: flex; align-items: center; justify-content: space-between; gap: var(--s4);
+    background: var(--field);
+  }
+  [data-fit="screen"] .head { background: none; pointer-events: none; }
+  [data-fit="screen"] .head > * { pointer-events: auto; }
+  .brand { display: flex; align-items: center; gap: var(--s4); white-space: nowrap; }
+  .logo { display: flex; align-items: center; gap: 10px; margin: 0; font-size: var(--t-word); font-weight: var(--w-loud); letter-spacing: var(--track-tight); }
+  .logo svg { width: 32px; height: 32px; flex: none; }
+  .m-front { fill: var(--face); } .m-back { fill: var(--mark-back); }
+  .brand time { font-size: var(--t-small); position: relative; top: 2px; } /* shares the wordmark's baseline */
+  .tools { display: flex; align-items: center; }
+  .key {
+    width: var(--key); height: var(--key); border-radius: var(--round); flex: none;
+    display: grid; place-items: center; transition: transform var(--t-press) var(--out);
+  }
+  .key svg, .search svg { width: var(--icon); height: var(--icon); }
+  .key:active { transform: scale(0.97); }
+  .key:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+  .key[aria-pressed="true"] { background: var(--face); color: var(--on-face); }
+  .key[aria-pressed="true"]:focus-visible { outline-color: var(--ring-face); outline-offset: -5px; }
+  .key[aria-pressed="true"] .star { fill: currentColor; }
+  .search { display: flex; align-items: center; height: var(--key); border-radius: var(--pill); cursor: text; }
+  .search > svg { flex: none; margin: 0 calc((var(--key) - var(--icon)) / 2); pointer-events: none; }
+  .search input {
+    width: var(--search-idle); height: 100%; min-width: 0; padding: 0; border: 0; background: none; outline: 0; border-radius: 0;
+    font-size: var(--t-body); appearance: none; -webkit-appearance: none;
+  }
+  .search input::placeholder { color: currentColor; opacity: 1; }
+  .search input::-webkit-search-cancel-button { display: none; }
+  .search .key { display: none; }
+  .search:focus-within .key, .search.full .key { display: grid; }
+  .search:focus-within input, .search.full input { width: var(--search-open); }
+  .search .key:focus-visible { outline-color: var(--ring-face); outline-offset: -5px; }
+  .search:focus-within, .search.full { background: var(--face); color: var(--on-face); caret-color: var(--on-face-2); }
+  .search:focus-within input::placeholder { color: var(--on-face-3); }
+  @media (max-width: 699px) {
+    .search input { width: 1px; opacity: 0; }
+    .search > svg { margin-right: calc((var(--key) - var(--icon)) / 2 - 1px); }
+    /* the disc stretches over the wordmark while you type */
+    .head:has(.search:focus-within, .search.full) .brand { display: none; }
+    .tools:has(.search:focus-within, .search.full) { flex: 1; min-width: 0; margin-left: calc(var(--s2) * -1); }
+    .search:focus-within, .search.full { flex: 1; min-width: 0; }
+    .search:focus-within input, .search.full input { width: 100%; flex: 1; opacity: 1; }
+  }
+
+  /* ── The field ── */
+  .field { position: relative; margin: 0; padding: 0; list-style: none; overflow: clip; min-height: calc(100dvh - var(--head)); }
+  [data-fit="screen"] .field { margin-top: calc(var(--head) * -1); height: 100dvh; min-height: 0; }
+  .coin { position: absolute; left: 0; top: 0; width: 0; height: 0; transition: transform var(--t-move) var(--travel); }
+  .coin.on { z-index: 1; }
+  .orb { position: absolute; left: 0; top: 0; width: 0; height: 0; transition: transform var(--t-enter) var(--out); }
+  .trace, .disc {
+    position: absolute; left: calc(var(--r) * -1px); top: calc(var(--r) * -1px);
+    width: calc(var(--r) * 2px); height: calc(var(--r) * 2px); border-radius: var(--round);
+  }
+  .trace {
+    background: var(--down); transform: translate(calc(var(--ox) * 1px), calc(var(--oy) * 1px));
+    transition: transform var(--t-enter) var(--out);
+  }
+  .up > .trace { background: var(--up); }
+  .flat > .trace { visibility: hidden; }
+  .disc {
+    display: grid; place-items: center; background: var(--face); color: var(--on-face);
+    transition: transform var(--t-press) var(--out); -webkit-user-select: none; user-select: none;
+  }
+  .disc:active { transform: scale(0.97); }
+  .disc:focus-visible { outline: 2.5px solid var(--ring-face); outline-offset: -4px; } /* an annular eclipse, inside the disc */
+  @media (hover: hover) and (pointer: fine) {
+    .disc:hover:not(:active) { transform: scale(var(--lift)); }
+  }
+  .label { display: grid; justify-items: center; line-height: 1; white-space: nowrap; pointer-events: none; transition: opacity var(--t-press) var(--out); }
+  .label b { font-weight: var(--w-loud); letter-spacing: var(--track-tight); }
+  .label i { font-style: normal; color: var(--on-face-2); }
+  .faved { position: absolute; left: 50%; fill: currentColor; transform: translateX(-50%); pointer-events: none; display: none; }
+  .fav .faved { display: block; }
+  .off .label, .off .faved, .held .label { opacity: 0; }
+  .off .trace { transform: none; }
+  .held .orb { visibility: hidden; }
+  .field.still .coin, .field.still .orb, .field.still .trace { transition: none; }
+
+  /* The one kinetic moment: the traces slide out from behind, once. */
+  .field.pre .trace { transform: none; }
+  .field.intro .trace { transition: transform var(--t-intro) var(--out) calc(var(--i) * 4ms); }
+
+  .void {
+    position: absolute; z-index: 2; width: 200px; height: 200px; margin: -100px 0 0 -100px; border-radius: var(--round);
+    background: var(--face); color: var(--on-face); display: grid; place-items: center;
+    font-size: var(--t-name); letter-spacing: var(--track-tight);
+    transition: transform var(--t-press) var(--out);
+  }
+  .void svg { width: 56px; height: 56px; }
+  .void:active { transform: scale(0.97); }
+  .void:focus-visible { outline: 3px solid var(--ring-face); outline-offset: -9px; }
+  @media (prefers-reduced-motion: no-preference) {
+    .void { animation: rise var(--t-enter) var(--out); }
+    @keyframes rise { from { transform: scale(0.9); opacity: 0; } }
+  }
+
+  /* ── The open coin: totality ── */
+  dialog {
+    position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0;
+    background: none; color: var(--on-face); overflow: hidden auto; overscroll-behavior: contain; outline: 0;
+  }
+  dialog::backdrop { background: none; }
+  .stage { position: relative; overflow: clip; min-height: 100%; height: var(--stage); }
+  .mass { position: absolute; left: 50%; top: var(--cy); width: 0; height: 0; transition: transform var(--t-exit) var(--travel); }
+  .in .mass { transition-duration: var(--t-move); }
+  .mass .face { background: var(--face); }
+  .mass .trace, .mass .face { position: absolute; left: calc(var(--r) * -1px); top: calc(var(--r) * -1px); width: calc(var(--r) * 2px); height: calc(var(--r) * 2px); border-radius: var(--round); }
+  .data {
+    position: absolute; left: 50%; top: var(--cy); width: var(--col); transform: translate(-50%, -50%);
+    display: grid; justify-items: center; text-align: center; line-height: 1.1;
+    opacity: 0; transition: opacity 90ms var(--out);
+  }
+  .in .data { opacity: 1; transition: opacity 180ms var(--out) 110ms; }
+  .data img { width: 32px; height: 32px; border-radius: var(--round); background: var(--logo-plate); object-fit: cover; }
+  .data h2 {
+    margin: var(--s3) 0 0; max-width: var(--name-w); font-size: var(--t-name); font-weight: var(--w-loud); letter-spacing: var(--track-tight);
+    text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
+    line-height: 1.15;
+  }
+  .data h2.long { font-size: var(--t-body); }
+  .tick { margin: var(--s1) 0 0; display: flex; gap: var(--s2); color: var(--on-face-3); font-size: var(--t-body); }
+  .price { margin: var(--s3) 0 0; font-size: var(--price); font-weight: var(--w-loud); letter-spacing: -0.035em; line-height: 1; white-space: nowrap; }
+  .chg { margin: var(--s2) 0 0; font-size: var(--t-figure); color: var(--on-face-2); }
+  .spark { position: relative; width: 100%; height: var(--spark); margin: var(--s5) 0; }
+  .spark svg { width: 100%; height: 100%; overflow: visible; }
+  .spark path { fill: none; stroke: var(--line); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .spark span { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: var(--round); background: var(--on-face); }
+  .figs { width: 100%; margin: 0; display: grid; grid-template-columns: repeat(3, 1fr); }
+  .figs div { display: flex; flex-direction: column-reverse; gap: var(--s1); }
+  .figs dt { font-size: var(--t-small); color: var(--on-face-3); }
+  .figs dd { margin: 0; font-size: var(--t-figure); letter-spacing: var(--track-tight); }
+  .acts { display: flex; gap: var(--s3); margin-top: var(--s5); }
+  .acts .key { background: var(--face-key); color: var(--on-face); }
+  .acts .key:focus-visible { outline: 3px solid var(--ring-face); outline-offset: 2px; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .coin, .orb, .trace, .disc, .key, .void { transition: none !important; }
+    .disc:active, .key:active, .void:active, .disc:hover:not(:active) { transform: none; }
+    .field .trace { transition: opacity 400ms linear !important; }
+    .field.pre .trace { transform: translate(calc(var(--ox) * 1px), calc(var(--oy) * 1px)); opacity: 0; }
+    .mass { transition: opacity 160ms linear !important; opacity: 0; }
+    .in .mass { opacity: 1; }
+  }
+</style>
+</head>
+<body>
+
+<header class="head">
+  <div class="brand">
+    <h1 class="logo">
+      <svg viewBox="0 0 32 32" aria-hidden="true"><circle class="m-back" cx="20" cy="20" r="12"/><circle class="m-front" cx="13" cy="13" r="12"/></svg>
+      <span>Cointrace</span>
+    </h1>
+    <time id="time"></time>
+  </div>
+  <div class="tools">
+    <div class="search" id="search">
+      <svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><circle cx="9.5" cy="9.5" r="6.5"/><path d="M14.5 14.5 19 19"/></svg>
+      <input id="q" type="search" placeholder="Search" aria-label="Search coins" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search">
+      <button class="key" id="clear" type="button" aria-label="Clear search"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M6 6l10 10M16 6 6 16"/></svg></button>
+    </div>
+    <button class="key" id="favs" type="button" aria-pressed="false" aria-label="Starred only"><svg viewBox="0 0 22 22" aria-hidden="true"><path class="star" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M11 2.6l2.55 5.35 5.85.76-4.28 4.06 1.08 5.8L11 15.74l-5.2 2.83 1.08-5.8L2.6 8.71l5.85-.76z"/></svg></button>
+    <button class="key" id="theme" type="button" aria-label="Dark theme"><svg viewBox="0 0 22 22" aria-hidden="true"><mask id="bite"><path fill="#fff" d="M0 0h22v22H0z"/><circle cx="15" cy="7.5" r="7"/></mask><circle cx="11" cy="11" r="8.5" fill="currentColor" mask="url(#bite)"/></svg></button>
+  </div>
+</header>
+
+<main>
+  <ul class="field pre" id="field" role="list" aria-label="Coins"></ul>
+</main>
+<p class="sr" id="say" role="status"></p>
+
+<dialog id="dlg" aria-labelledby="d-name">
+  <div class="stage" id="stage">
+    <div class="mass" id="mass"><span class="trace"></span><span class="face"></span></div>
+    <div class="data" id="data">
+      <img id="d-img" alt="" width="32" height="32">
+      <h2 id="d-name"></h2>
+      <p class="tick"><span id="d-rank"></span><span id="d-sym"></span></p>
+      <p class="price" id="d-price"></p>
+      <p class="chg" id="d-chg"></p>
+      <div class="spark" id="d-spark" role="img"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path/></svg><span></span></div>
+      <dl class="figs">
+        <div><dt>Cap</dt><dd id="d-cap"></dd></div>
+        <div><dt>Volume</dt><dd id="d-vol"></dd></div>
+        <div><dt>Supply</dt><dd id="d-sup"></dd></div>
+      </dl>
+      <div class="acts">
+        <button class="key" id="d-fav" type="button" aria-pressed="false" aria-label="Star"><svg viewBox="0 0 22 22" aria-hidden="true"><path class="star" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" d="M11 2.6l2.55 5.35 5.85.76-4.28 4.06 1.08 5.8L11 15.74l-5.2 2.83 1.08-5.8L2.6 8.71l5.85-.76z"/></svg></button>
+        <button class="key" id="d-close" type="button" aria-label="Close"><svg viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" aria-hidden="true"><path d="M6 6l10 10M16 6 6 16"/></svg></button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+"use strict";
+/* PACK-START (pure: no DOM, also run in node) */
+const R_MIN = 22;            // every disc is its own 44px target
+const EXP = 0.28;            // radius ~ cap^0.28: Bitcoin dominates, #100 stays legible
+const GAP = 7;               // the same slit of field between any two discs
+const DIAG = Math.SQRT1_2;
+
+const shownPct = (c) => Math.abs(c || 0) < 0.005 ? 0 : c;
+// How far the trace has slid, in radii. Square root: 1% shows, 14% is nearly out.
+const slide = (c) => Math.abs(c) < 0.05 ? 0 : Math.min(0.92, 0.24 * Math.sqrt(Math.abs(c)));
+function offset(c, r) {
+  const k = slide(c);
+  if (!k) return [0, 0];
+  const d = Math.max(5, k * r) * DIAG;
+  return c > 0 ? [d, -d] : [-d, d];
+}
+// Two marks clash when any disc of one comes within the gap of any disc of the other.
+function clash(ax, ay, ar, ao, bx, by, br, bo) {
+  const m = ar + br + GAP, m2 = m * m, dx = ax - bx, dy = ay - by;
+  if (dx * dx + dy * dy < m2) return true;
+  const ex = dx + ao[0], ey = dy + ao[1];
+  if (ex * ex + ey * ey < m2) return true;
+  const fx = dx - bo[0], fy = dy - bo[1];
+  if (fx * fx + fy * fy < m2) return true;
+  const gx = ex - bo[0], gy = ey - bo[1];
+  return gx * gx + gy * gy < m2;
+}
+function inside(x, y, r, o, b) {
+  const l = x - r + Math.min(0, o[0]), t = y - r + Math.min(0, o[1]), R = x + r + Math.max(0, o[0]), B = y + r + Math.max(0, o[1]);
+  if (l < b.x0 || t < b.y0 || R > b.x1 || B > b.y1) return false;
+  for (const k of b.holes || []) if (R > k.x0 && l < k.x1 && B > k.y0 && t < k.y1) return false;
+  return true;
+}
+// Greedy: points sorted by cost once; each coin, largest first, takes the cheapest free one, then nestles in.
+function place(items, b, cost, seed) {
+  const step = 5, pts = [];
+  for (let y = b.y0 + R_MIN; y <= b.y1 - R_MIN; y += step)
+    for (let x = b.x0 + R_MIN; x <= b.x1 - R_MIN; x += step) pts.push([x, y, cost(x, y)]);
+  pts.sort((p, q) => p[2] - q[2]);
+  let free = pts;
+  const out = [];
+  for (let i = 0; i < items.length; i++) {
+    const { r, o } = items[i];
+    let last = -1, hit = null;
+    const ok = (x, y) => {
+      if (!inside(x, y, r, o, b)) return false;
+      if (last >= 0) { const p = out[last]; if (clash(x, y, r, o, p.x, p.y, p.r, p.o)) return false; }
+      for (let j = 0; j < out.length; j++) { const p = out[j]; if (clash(x, y, r, o, p.x, p.y, p.r, p.o)) { last = j; return false; } }
+      return true;
+    };
+    if (seed && seed[i] && ok(seed[i][0], seed[i][1])) hit = [seed[i][0], seed[i][1], -1];
+    else {
+      for (const p of free) if (ok(p[0], p[1])) { hit = [p[0], p[1], p[2]]; break; }
+      if (!hit) return null;
+      for (let s = 2.5; s > 0.3; s /= 2) for (let n = 0; n < 6; n++) {
+        let best = null;
+        for (let a = 0; a < 8; a++) {
+          const x = hit[0] + Math.cos(a * Math.PI / 4) * s, y = hit[1] + Math.sin(a * Math.PI / 4) * s, c = cost(x, y);
+          if (c < (best || hit)[2] && ok(x, y)) best = [x, y, c];
+        }
+        if (!best) break;
+        hit = best;
+      }
+    }
+    const [x, y] = hit;
+    out.push({ x, y, r, o });
+    const m2 = (r + R_MIN + GAP) ** 2; // no disc is small enough to use these again
+    free = free.filter((p) => (p[0] - x) ** 2 + (p[1] - y) ** 2 >= m2);
+  }
+  return out;
+}
+const sized = (coins, R) => coins.map((c) => {
+  const r = Math.max(R_MIN, R * Math.pow(c.cap / coins[0].cap, EXP));
+  return { r, o: offset(c.chg, r) };
+});
+// Desktop: one screen. The largest Bitcoin whose whole sky still fits around the header.
+function packScreen(coins, W, H, edge, holes) {
+  const b = { x0: edge, y0: 24, x1: W - edge, y1: H - 76, holes };
+  const cx = W / 2, cy = (b.y0 + b.y1) / 2, hw = (b.x1 - b.x0) / 2, hh = (b.y1 - b.y0) / 2;
+  const cost = (x, y) => Math.pow(Math.abs(x - cx) / hw, 2.3) + Math.pow(Math.abs(y - cy) / hh, 2.3);
+  let lo = 60, hi = 260, best = null;
+  for (let n = 0; n < 8; n++) {
+    const R = (lo + hi) / 2, s = place(sized(coins, R), b, cost, [[W * 0.37, cy + H * 0.02]]);
+    if (s) { best = s; best.R = R; lo = R; } else hi = R;
+  }
+  return best;
+}
+// Phone and tablet: gravity pulls up instead of in, and the sky runs as tall as it needs.
+function packTall(items, W, edge) {
+  let area = 0;
+  for (const i of items) area += (2 * i.r + 2 * GAP + Math.abs(i.o[0])) ** 2;
+  const b = { x0: edge, y0: 6, x1: W - edge, y1: 0 };
+  const cost = (x, y) => y + 0.16 * Math.abs(x - W * 0.42);
+  for (let f = 1.3; f < 6; f *= 1.4) {
+    b.y1 = Math.max(420, area / (W - 2 * edge) * f + 160);
+    const s = place(items, b, cost);
+    if (s) { s.H = Math.max(...s.map((p) => p.y + p.r + Math.max(0, p.o[1]))); return s; }
+  }
+  return null;
+}
+const tallR = (W, edge) => Math.min((W - 2 * edge) * 0.42, 200);
+// In place on one screen: matches swell into the room their neighbors left.
+function swell(list, target, b) {
+  const s = list.map((p) => ({ ...p, stop: false }));
+  const put = (p, r) => {
+    const o = offset(p.chg, r);
+    const x = Math.min(b.x1 - r - Math.max(0, o[0]), Math.max(b.x0 + r - Math.min(0, o[0]), p.x));
+    let y = Math.max(b.y0 + r - Math.min(0, o[1]), p.y);
+    for (const k of b.holes || []) if (x + r + Math.max(0, o[0]) > k.x0 && x - r + Math.min(0, o[0]) < k.x1) y = Math.max(y, k.y1 + 0.01 + r - Math.min(0, o[1])); // slide down from under the header
+    y = Math.min(b.y1 - r - Math.max(0, o[1]), y);
+    return { x, y, r, o };
+  };
+  for (let live = true; live;) {
+    live = false;
+    for (const p of s) {
+      if (p.stop || p.r >= target) continue;
+      const t = put(p, Math.min(target, p.r + 3));
+      if (!inside(t.x, t.y, t.r, t.o, b) || s.some((q) => q !== p && clash(t.x, t.y, t.r, t.o, q.x, q.y, q.r, q.o))) { p.stop = true; continue; }
+      Object.assign(p, t); live = true;
+    }
+  }
+  return s;
+}
+/* PACK-END */
+
+/* ── Formatting ── */
+const MINUS = "\u2212";
+function money(n) {
+  if (n == null) return "\u2013";
+  const f = (d) => "$" + n.toLocaleString("en-US", { minimumFractionDigits: d, maximumFractionDigits: d });
+  if (n >= 1000) return f(0);
+  if (n >= 1 || n === 0) return f(2);
+  if (n >= 0.01) return f(4);
+  return f(Math.min(20, 2 - Math.floor(Math.log10(n)))); // three significant figures, never an exponent
+}
+const compact = (n) => n == null ? "\u2013" : n.toLocaleString("en-US", { notation: "compact", maximumSignificantDigits: 3 });
+const pct = (c) => { const v = shownPct(c); return (v > 0 ? "+" : v < 0 ? MINUS : "") + Math.abs(v).toFixed(2) + "%"; };
+
+/* ── State ── */
+const $ = (id) => document.getElementById(id);
+const root = document.documentElement, field = $("field"), q = $("q"), dlg = $("dlg"), mass = $("mass");
+const FAVS = "cointrace-lab-favs", THEME = "cointrace-lab-02-eclipse-theme";
+const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+const readFavs = () => { try { const a = JSON.parse(localStorage.getItem(FAVS)); return new Set(Array.isArray(a) ? a : []); } catch { return new Set(); } };
+let favs = readFavs(), coins = [], favOnly = false, opened = null, W = 0, H = 0, bounds = null, failed = false;
+
+/* ── Labels: whatever truly fits inside the circle, from one type scale ── */
+const SCALE = [10, 11, 13, 16, 20, 26, 34, 44, 58, 76, 96];
+const pen = document.createElement("canvas").getContext("2d");
+const family = getComputedStyle(root).getPropertyValue("--font");
+const widths = new Map();
+function wide(text, size) {
+  if (!widths.has(text)) { pen.font = `500 100px ${family}`; widths.set(text, pen.measureText(text).width / 100); }
+  return widths.get(text) * size;
+}
+const under = (v) => { let s = 0; for (const k of SCALE) if (k <= v) s = k; return s; };
+function fitLabel(c, r) {
+  const room = r - (r > 40 ? r * 0.12 : 4);
+  const fits = (lines) => {
+    const gap = lines[0][1] * 0.14, tall = lines.reduce((a, l) => a + l[1], 0) + gap * (lines.length - 1);
+    let y = -tall / 2;
+    for (const [t, s] of lines) {
+      const edge = Math.max(Math.abs(y + s * 0.13), Math.abs(y + s * 0.87)); // the ink, not the line box
+      if (Math.hypot(wide(t, s) / 2, edge) > room) return false;
+      y += s + gap;
+    }
+    return true;
+  };
+  for (let n = r >= 72 ? 3 : r >= 36 ? 2 : 1; n > 0; n--) {
+    for (let k = SCALE.length - 1; k >= 0; k--) {
+      const s = SCALE[k];
+      if (s > r * (n === 1 ? 0.62 : 0.5) || (n > 1 && s < 13)) continue;
+      const small = under(Math.max(11, s * 0.5));
+      const lines = [[c.sym, s], [c.price, small], [c.pct, small]].slice(0, n);
+      if (fits(lines)) return lines;
+    }
+  }
+  return [];
+}
+function paint(c, r) {
+  c.R = r;
+  const o = offset(c.chg, r), st = c.li.style;
+  st.setProperty("--r", r.toFixed(2)); st.setProperty("--ox", o[0].toFixed(2)); st.setProperty("--oy", o[1].toFixed(2));
+  st.setProperty("--lift", (1 + 2.5 / r).toFixed(4));
+  const lines = fitLabel(c, r);
+  c.label.replaceChildren(...lines.map(([t, s], i) => {
+    const e = document.createElement(i ? "i" : "b");
+    e.textContent = t; e.style.fontSize = s + "px";
+    if (i) e.style.marginTop = lines[0][1] * 0.14 + "px";
+    return e;
+  }));
+  const k = Math.min(24, Math.max(9, r * 0.15));
+  c.star.setAttribute("width", k); c.star.setAttribute("height", k);
+  c.star.style.top = r - r * 0.7 - k / 2 + "px";
+}
+
+/* ── Layout ── */
+const edge = () => parseFloat(getComputedStyle(root).getPropertyValue("--edge"));
+function solve() {
+  W = field.clientWidth; H = innerHeight;
+  root.dataset.fit = W >= 900 && H >= 620 ? "screen" : "tall";
+  let s = null;
+  if (root.dataset.fit === "screen") {
+    // The discs leave room for the header, and for the search once it is open.
+    const px = (k) => parseFloat(getComputedStyle(root).getPropertyValue(k)), pad = 20, low = (px("--head") + px("--key")) / 2 + 12;
+    const holes = [
+      { x0: 0, x1: document.querySelector(".brand").getBoundingClientRect().right + pad, y0: 0, y1: low },
+      { x0: W - edge() - px("--search-open") - px("--key") * 4 - pad, x1: W, y0: 0, y1: low },
+    ];
+    bounds = { x0: edge(), y0: 24, x1: W - edge(), y1: H - 76, holes };
+    s = packScreen(coins, W, H, edge(), holes);
+    if (!s || s.R < 110) { s = null; root.dataset.fit = "tall"; }
+  }
+  if (!s) s = packTall(sized(coins, tallR(W, edge())), W, edge());
+  if (!s) return;
+  coins.forEach((c, i) => { c.home = s[i]; });
+  field.style.height = root.dataset.fit === "tall" ? Math.ceil(s.H + 112) + "px" : "";
+}
+
+const dot = (r) => Math.max(2.5, r * 0.06); // what a coin recedes to: a star, by magnitude
+
+// One rule for search, stars and opening: whoever matters is a disc, everyone else is a star where they were.
+function render(animate = true) {
+  const term = q.value.trim().toLowerCase(), some = term || favOnly;
+  const hits = coins.filter((c) => (!favOnly || favs.has(c.id)) && (!term || c.key.includes(term)));
+  const n = hits.length, tall = root.dataset.fit === "tall";
+  coins.forEach((c) => { c.at = null; });
+  if (!some) hits.forEach((c) => { c.at = c.home; });
+  else if (n) {
+    const size = tall ? (n < 3 ? 110 : n < 9 ? 76 : n < 25 ? 48 : 30) : (n < 3 ? 120 : n < 9 ? 92 : n < 25 ? 64 : 40);
+    const at = tall
+      ? packTall(hits.map((c) => { const r = Math.max(c.home.r, size); return { r, o: offset(c.chg, r) }; }), W, edge())
+      : swell(hits.map((c) => ({ x: c.home.x, y: c.home.y, r: c.home.r, o: c.home.o, chg: c.chg })), size, bounds);
+    hits.forEach((c, i) => { c.at = at ? at[i] : c.home; });
+  }
+
+  field.classList.toggle("still", !animate);
+  const now = coins.map((c) => c.btn.getBoundingClientRect().width / 2);
+  const grown = [];
+  coins.forEach((c, i) => {
+    c.li.classList.toggle("fav", favs.has(c.id));
+    if (c.at && Math.abs((c.R || 0) - c.at.r) > 0.01) {
+      c.orb.style.transition = "none";
+      paint(c, c.at.r);
+      c.orb.style.transform = `scale(${now[i] ? now[i] / c.at.r : 1})`;
+      grown.push(c);
+    }
+  });
+  if (grown.length) { void field.offsetWidth; grown.forEach((c) => { c.orb.style.transition = ""; }); }
+  coins.forEach((c) => {
+    const at = c.at || c.home, live = !!c.at, star = !live || (opened && opened !== c);
+    c.li.inert = !live;
+    c.li.classList.toggle("on", live);
+    c.li.classList.toggle("off", !!star);
+    let s = 1;
+    if (star) {
+      const r = dot(c.home.r);
+      s = r / c.R;
+      if (!live && hits.some((h) => Math.hypot(h.at.x - at.x, h.at.y - at.y) < h.at.r * 1.95 + r)) s = 0; // no stars peeking out behind a disc
+    }
+    c.li.style.transform = `translate(${at.x.toFixed(2)}px, ${at.y.toFixed(2)}px)`;
+    c.orb.style.transform = `scale(${s})`;
+  });
+  if (!animate) { void field.offsetWidth; field.classList.remove("still"); }
+  showVoid(coins.length && n ? null : term || failed ? "word" : favOnly ? "star" : null);
+  $("say").textContent = some ? n + (n === 1 ? " coin" : " coins") : "";
+  $("search").classList.toggle("full", q.value !== "");
+  $("favs").setAttribute("aria-pressed", favOnly);
+}
+
+/* Nothing found: one empty disc, which is also the way back. */
+let voided = null;
+function showVoid(kind) {
+  const old = $("void");
+  if (kind && old && voided === kind) return;
+  old?.remove(); voided = kind;
+  if (!kind) return;
+  const li = document.createElement("li"), b = document.createElement("button");
+  li.id = "void"; b.className = "void"; b.type = "button";
+  if (kind === "word") { b.textContent = "No trace"; b.setAttribute("aria-label", "No trace. Show all coins"); }
+  else { b.setAttribute("aria-label", "No starred coins. Show all"); const s = $("favs").firstElementChild.cloneNode(true); b.append(s); }
+  b.style.left = "50%";
+  b.style.top = root.dataset.fit === "tall" ? "180px" : (bounds ? (bounds.y0 + bounds.y1) / 2 : 300) + "px";
+  b.onclick = () => { q.value = ""; favOnly = false; render(); $("favs").focus({ preventScroll: true }); };
+  li.append(b); field.append(li);
+}
+function filtered() {
+  if (root.dataset.fit === "tall" && scrollY > 0) scrollTo(0, 0);
+  render();
+}
+
+/* ── Opening a coin ── */
+let closing = 0;
+function sizeOpen(c) {
+  const vw = innerWidth, vh = innerHeight, narrow = vw < 700;
+  const D = Math.max(520, narrow ? Math.min(vw * 1.5, vh - 132) : Math.min(vh - 164, vw * 0.9, 780)), r = D / 2;
+  const cy = Math.max(r + 16, (vh - 72) / 2 + (narrow ? 4 : 0));
+  const col = Math.min(vw - 48, D * 0.65);
+  const s = dlg.style;
+  s.setProperty("--cy", cy + "px");
+  s.setProperty("--stage", Math.max(vh, cy + r + 72) + "px");
+  s.setProperty("--col", col + "px");
+  s.setProperty("--name-w", Math.min(col, D * 0.56) + "px");
+  s.setProperty("--spark", Math.round(D * (narrow ? 0.13 : 0.14)) + "px");
+  s.setProperty("--price", Math.floor(Math.min(D * 0.15, 108, Math.min(vw - 40, D * 0.8) / wide(c.price, 1))) + "px");
+  const o = offset(c.chg, r);
+  mass.style.setProperty("--r", r); mass.style.setProperty("--ox", o[0]); mass.style.setProperty("--oy", o[1]);
+  dlg._r = r; dlg._cy = cy;
+}
+const spot = (x, y, r) => `translate(${x - dlg.clientWidth / 2}px, ${y - dlg._cy + dlg.scrollTop}px) scale(${r / dlg._r})`;
+function openCoin(c) {
+  if (opened) return;
+  opened = c;
+  const b = c.btn.getBoundingClientRect();
+  $("d-img").hidden = false; $("d-img").src = c.raw.image;
+  $("d-name").textContent = c.raw.name; $("d-name").classList.toggle("long", c.raw.name.length > 30);
+  $("d-rank").textContent = "#" + c.raw.market_cap_rank; $("d-sym").textContent = c.sym;
+  $("d-price").textContent = c.price; $("d-chg").textContent = c.pct;
+  $("d-cap").textContent = "$" + compact(c.raw.market_cap);
+  $("d-vol").textContent = "$" + compact(c.raw.total_volume);
+  $("d-sup").textContent = compact(c.raw.circulating_supply);
+  drawSpark(c); syncStar();
+  mass.className = "mass " + c.tone;
+  sizeOpen(c);
+  dlg.showModal();
+  dlg.scrollTop = 0;
+  root.style.overflow = "hidden";
+  if (!reduced.matches) { mass.style.transition = "none"; mass.style.transform = spot(b.left + b.width / 2, b.top + b.height / 2, b.width / 2); }
+  void mass.offsetWidth;
+  mass.style.transition = ""; mass.style.transform = "none";
+  dlg.classList.add("in");
+  c.li.classList.add("held");
+  $("d-close").focus({ preventScroll: true });
+  render();
+}
+function closeCoin() {
+  if (!opened || closing) return;
+  const c = opened;
+  opened = null;
+  render(); // the sky comes back while the disc goes home
+  opened = c; // still busy until it lands
+  const f = field.getBoundingClientRect(), at = c.at || c.home;
+  if (!reduced.matches) mass.style.transform = spot(f.left + at.x, f.top + at.y, c.at ? at.r : dot(at.r));
+  dlg.classList.remove("in");
+  closing = setTimeout(() => dlg.close(), reduced.matches ? 160 : 200);
+}
+dlg.addEventListener("close", () => {
+  clearTimeout(closing); closing = 0;
+  const c = opened; opened = null;
+  dlg.classList.remove("in");
+  root.style.overflow = "";
+  if (!c) return;
+  c.li.classList.remove("held");
+  render();
+  (c.li.inert ? $("favs") : c.btn).focus({ preventScroll: true });
+});
+dlg.addEventListener("cancel", (e) => { e.preventDefault(); closeCoin(); });
+dlg.addEventListener("click", (e) => {
+  if (e.target.closest("button")) return;
+  const x = e.clientX - dlg.clientWidth / 2, y = e.clientY + dlg.scrollTop - dlg._cy;
+  if (Math.hypot(x, y) > dlg._r) closeCoin(); // anywhere in the sky
+});
+$("d-close").onclick = closeCoin;
+$("d-img").onerror = () => { $("d-img").hidden = true; };
+
+function drawSpark(c) {
+  const v = c.raw.spark || [], box = $("d-spark"), path = box.querySelector("path"), end = box.querySelector("span");
+  if (v.length < 2) { box.style.visibility = "hidden"; return; }
+  box.style.visibility = "";
+  const lo = Math.min(...v), hi = Math.max(...v), mid = (lo + hi) / 2;
+  const span = Math.max(hi - lo, mid * 0.01) || 1; // a stablecoin's wobble stays a flat line
+  const y = (n) => 50 - (n - mid) / span * 100;
+  path.setAttribute("d", v.map((n, i) => (i ? "L" : "M") + (i / (v.length - 1) * 100).toFixed(2) + " " + y(n).toFixed(2)).join(""));
+  end.style.left = "100%"; end.style.top = y(v[v.length - 1]) + "%";
+  box.setAttribute("aria-label", `Last 7 days, ${money(lo)} to ${money(hi)}`);
+}
+function syncStar() {
+  if (!opened) return;
+  const on = favs.has(opened.id);
+  $("d-fav").setAttribute("aria-pressed", on);
+  $("d-fav").setAttribute("aria-label", "Star " + opened.raw.name);
+}
+$("d-fav").onclick = () => {
+  if (!opened) return;
+  favs = readFavs(); // another variant may have written since
+  favs.has(opened.id) ? favs.delete(opened.id) : favs.add(opened.id);
+  try { localStorage.setItem(FAVS, JSON.stringify([...favs])); } catch {}
+  syncStar();
+  opened.li.classList.toggle("fav", favs.has(opened.id));
+};
+addEventListener("storage", (e) => { if (e.key === FAVS && coins.length) { favs = readFavs(); syncStar(); render(); } });
+
+/* ── Header ── */
+q.addEventListener("input", filtered);
+q.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { e.preventDefault(); if (q.value) { q.value = ""; filtered(); } else q.blur(); }
+  else if (e.key === "Enter") q.blur();
+});
+$("search").addEventListener("click", (e) => { if (!e.target.closest("button")) q.focus(); });
+$("clear").onclick = () => { q.value = ""; filtered(); q.focus(); };
+$("favs").onclick = () => { favOnly = !favOnly; filtered(); };
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "/" || e.metaKey || e.ctrlKey || e.altKey || dlg.open || e.target === q) return;
+  e.preventDefault(); q.focus(); q.select();
+});
+function setTheme(t) {
+  root.dataset.theme = t;
+  $("theme").setAttribute("aria-label", t === "dark" ? "Light theme" : "Dark theme");
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue("--field").trim();
+}
+$("theme").onclick = () => {
+  const t = root.dataset.theme === "dark" ? "light" : "dark";
+  setTheme(t);
+  try { localStorage.setItem(THEME, t); } catch {}
+};
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => {
+  let saved = null; try { saved = localStorage.getItem(THEME); } catch {}
+  if (!saved) setTheme(e.matches ? "dark" : "light");
+});
+setTheme(root.dataset.theme);
+
+/* ── Start ── */
+const NS = "http://www.w3.org/2000/svg";
+function build(raw, i) {
+  const chg = raw.price_change_percentage_24h || 0;
+  const c = { raw, id: raw.id, sym: raw.symbol.toUpperCase(), chg, cap: raw.market_cap, price: money(raw.current_price), pct: pct(chg) };
+  c.key = (raw.name + " " + raw.symbol).toLowerCase();
+  c.tone = !slide(chg) ? "flat" : chg > 0 ? "up" : "down";
+  c.li = document.createElement("li"); c.li.className = "coin"; c.li.style.setProperty("--i", i);
+  c.orb = document.createElement("div"); c.orb.className = "orb " + c.tone;
+  const trace = document.createElement("span"); trace.className = "trace";
+  c.btn = document.createElement("button"); c.btn.className = "disc"; c.btn.type = "button";
+  c.btn.setAttribute("aria-label", `${raw.name}, ${c.sym}, ${c.price}, ${c.pct}`);
+  c.label = document.createElement("span"); c.label.className = "label";
+  c.star = document.createElementNS(NS, "svg"); c.star.setAttribute("viewBox", "0 0 22 22"); c.star.setAttribute("class", "faved"); c.star.setAttribute("aria-hidden", "true");
+  const p = document.createElementNS(NS, "path"); p.setAttribute("d", "M11 1l3.1 6.5 7 .9-5.1 4.9 1.3 7L11 16.9l-6.3 3.4 1.3-7L.9 8.4l7-.9z"); c.star.append(p);
+  c.btn.append(c.label, c.star); c.orb.append(trace, c.btn); c.li.append(c.orb);
+  c.btn.onclick = () => openCoin(c);
+  return c;
+}
+function relabel() { widths.clear(); coins.forEach((c) => c.R && paint(c, c.R)); }
+// The viewer preloads designs hidden: hold the slide until someone can see it.
+function whenSeen(go) {
+  let f = null; try { f = window.frameElement; } catch {}
+  const seen = () => { try { return !f || f.ownerDocument.defaultView.getComputedStyle(f).visibility !== "hidden"; } catch { return true; } };
+  if (seen()) return go();
+  const mo = new MutationObserver(() => { if (seen()) { mo.disconnect(); go(); } });
+  mo.observe(f, { attributes: true });
+}
+const later = (ms) => new Promise((r) => setTimeout(r, ms));
+(async () => {
+  let data = [];
+  const type = Promise.race([document.fonts.load('500 20px "Jost"').catch(() => {}), later(900)]);
+  try { data = await (await fetch("../assets/coins.json")).json(); } catch { data = []; }
+  if (!Array.isArray(data) || !data.length) { failed = true; root.dataset.fit = "tall"; render(false); return; }
+  await type;
+  const fresh = new Date(Math.max(...data.map((c) => Date.parse(c.last_updated) || 0)));
+  $("time").dateTime = fresh.toISOString();
+  $("time").textContent = fresh.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" });
+  coins = data.map(build);
+  field.append(...coins.map((c) => c.li));
+  solve(); render(false);
+  document.fonts.ready.then(relabel);
+  whenSeen(() => requestAnimationFrame(() => requestAnimationFrame(() => {
+    field.classList.add("intro"); field.classList.remove("pre");
+    setTimeout(() => field.classList.remove("intro"), 1200);
+  })));
+  let wait = 0;
+  addEventListener("resize", () => {
+    clearTimeout(wait);
+    wait = setTimeout(() => {
+      if (opened && !closing) sizeOpen(opened);
+      if (field.clientWidth === W && (innerHeight === H || (root.dataset.fit === "tall" && W < 900))) return; // a phone's address bar is not a new sky
+      solve(); showVoid(null); render(false);
+    }, 120);
+  });
+})();
+</script>
+</body>
+</html>

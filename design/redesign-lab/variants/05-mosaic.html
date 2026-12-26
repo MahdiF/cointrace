@@ -1,0 +1,875 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cointrace</title>
+<meta name="theme-color" content="#F4EEE3">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='19.5' cy='19.5' r='11' fill='%2378E9FF'/%3E%3Ccircle cx='12.5' cy='12.5' r='11' fill='%231B1613'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&display=swap">
+<script>
+  (() => {
+    let t = null;
+    try { t = localStorage.getItem("cointrace-lab-05-mosaic-theme"); } catch {}
+    if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<style>
+/* Mosaic. Color is the reading; the gutter is the only line.
+   Fixed words on screen (8 of 12): Cointrace, Search, Market cap, Volume, Supply, No match. */
+:root {
+  /* Paper and ink */
+  --ground: #F4EEE3;
+  --blank: #EDE6D8;
+  --type: #1B1613;
+  --type-soft: #665B4E;
+
+  /* The inks. d = down, u = up, f = flat; the further from the paper, the bigger the move.
+     Each fill carries its own text ink and its own trace (the second disc, and the 7-day silhouette). */
+  --d4: #7A1B23;  --d4-ink: #FFF1DC;  --d4-trace: #78E9FF;
+  --d3: #C93A22;  --d3-ink: #FFF6E8;  --d3-trace: #78E9FF;
+  --d2: #F39A5B;  --d2-ink: #1B1613;  --d2-trace: #07475A;
+  --d1: #EDC36B;  --d1-ink: #1B1613;  --d1-trace: #07566B;
+  --f0: #DFD2BB;  --f0-ink: #1B1613;  --f0-trace: #07566B;
+  --f1: #D0D7D0;  --f1-ink: #1B1613;  --f1-trace: #07566B;
+  --u1: #78E9FF;  --u1-ink: #1B1613;  --u1-trace: #07566B;
+  --u2: #35B3C9;  --u2-ink: #1B1613;  --u2-trace: #053948;
+  --u3: #0F6A80;  --u3-ink: #FFF6E8;  --u3-trace: #78E9FF;
+  --u4: #123A5C;  --u4-ink: #FFF1DC;  --u4-trace: #78E9FF;
+
+  /* The mark */
+  --disc: #1B1613;
+  --disc-trace: #78E9FF;
+
+  /* Type */
+  --face: "Archivo", "Helvetica Neue", Arial, "PingFang SC", "Noto Sans SC", sans-serif;
+  --narrow: 75%;
+  --regular: 100%;
+  --bold: 700;
+  --medium: 550;
+  --track: -0.025em;
+  --t-ui: 17px;
+  --t-small: 14px;
+  --t-body: 16px;
+  --t-fig: clamp(19px, 5.4vw, 26px);
+  --t-logo: 23px;
+  --t-move: clamp(22px, 2.4vw, 32px);
+  --t-empty: clamp(36px, 7vw, 92px);
+  --tight: 1.04;
+
+  /* Space. --cols, --cw, --rh and --edge are set from the wall, so the header shares its columns. */
+  --g: 6px;
+  --cols: 24;
+  --cw: 50px;
+  --rh: 48px;
+  --edge: 28px;
+  --top: 18px;
+  --under: 14px;
+  --foot: 72px;
+  --panel-pad: 24px; /* set with the panel, 18 to 30 */
+  --strip-h: 10px;
+  --strip-g: 2px;
+  --ring: 4px;
+  --icon: 21px;
+  --icon-s: 16px;
+  --icon-l: 24px;
+  --disc-size: 28px;
+  --tap: 44px;
+  --ring-in: 3px;
+  --s1: 5px;
+  --s2: 10px;
+  --s3: 16px;
+  --s4: 20px;
+  --s-now: clamp(16px, 3vh, 30px);
+  --s-figs: clamp(18px, 3.4vh, 32px);
+  --s-empty: clamp(16px, 2vw, 26px);
+  --star-empty: clamp(64px, 10vw, 128px);
+  --week-min: 104px;
+  --coin: 13px;
+
+  /* Motion */
+  --out: cubic-bezier(0.23, 1, 0.32, 1);
+  --travel: cubic-bezier(0.77, 0, 0.175, 1);
+  --press: 160ms;
+  --fade: 200ms;
+  --wave: 380ms;
+  --lag: 120ms;
+  --blink: 80ms;
+}
+:root[data-theme="dark"] {
+  /* The same quilt on warm charcoal: small moves sink into the cloth, big ones burn. */
+  --ground: #1A1613;
+  --blank: #28221D;
+  --type: #F6EAD6;
+  --type-soft: #AFA08C;
+  --d4: #FF6A48;  --d4-ink: #1A1210;  --d4-trace: #07303D;
+  --d3: #B8341D;  --d3-ink: #FFF3E1;  --d3-trace: #78E9FF;
+  --d2: #97501F;  --d2-ink: #FFF3E1;  --d2-trace: #78E9FF;
+  --d1: #75581F;  --d1-ink: #FFF3E1;  --d1-trace: #78E9FF;
+  --f0: #463B31;  --f0-ink: #F6EAD6;  --f0-trace: #78E9FF;
+  --f1: #3A423E;  --f1-ink: #F6EAD6;  --f1-trace: #78E9FF;
+  --u1: #1D4F5C;  --u1-ink: #F6EAD6;  --u1-trace: #78E9FF;
+  --u2: #14697C;  --u2-ink: #FFF3E1;  --u2-trace: #78E9FF;
+  --u3: #2FA9C0;  --u3-ink: #12100E;  --u3-trace: #052F3B;
+  --u4: #78E9FF;  --u4-ink: #12100E;  --u4-trace: #07566B;
+  --disc: #F6EAD6;
+}
+
+[data-step="d4"] { --fill: var(--d4); --ink: var(--d4-ink); --trace: var(--d4-trace); }
+[data-step="d3"] { --fill: var(--d3); --ink: var(--d3-ink); --trace: var(--d3-trace); }
+[data-step="d2"] { --fill: var(--d2); --ink: var(--d2-ink); --trace: var(--d2-trace); }
+[data-step="d1"] { --fill: var(--d1); --ink: var(--d1-ink); --trace: var(--d1-trace); }
+[data-step="f0"] { --fill: var(--f0); --ink: var(--f0-ink); --trace: var(--f0-trace); }
+[data-step="f1"] { --fill: var(--f1); --ink: var(--f1-ink); --trace: var(--f1-trace); }
+[data-step="u1"] { --fill: var(--u1); --ink: var(--u1-ink); --trace: var(--u1-trace); }
+[data-step="u2"] { --fill: var(--u2); --ink: var(--u2-ink); --trace: var(--u2-trace); }
+[data-step="u3"] { --fill: var(--u3); --ink: var(--u3-ink); --trace: var(--u3-trace); }
+[data-step="u4"] { --fill: var(--u4); --ink: var(--u4-ink); --trace: var(--u4-trace); }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { background: var(--ground); scroll-padding: 84px 0 80px; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html[data-flow] { scrollbar-gutter: stable; }
+html[data-lock] { overflow: hidden; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+body {
+  margin: 0; min-height: 100vh; min-height: 100dvh; overflow-x: clip;
+  background: var(--ground); color: var(--type);
+  font-family: var(--face); font-size: var(--t-body); font-weight: var(--medium); font-stretch: var(--regular); line-height: 1.2;
+  font-variant-numeric: tabular-nums; -webkit-font-smoothing: antialiased;
+}
+button, input { font: inherit; color: inherit; border-radius: 0; }
+button { appearance: none; border: 0; padding: 0; margin: 0; background: none; cursor: pointer; text-align: left; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+svg { display: block; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.app { display: flex; flex-direction: column; padding: var(--top) var(--edge) 0; }
+
+/* ── Header: cells of the same grid ── */
+.bar { display: grid; grid-template-columns: repeat(var(--cols), var(--cw)); column-gap: var(--g); height: var(--rh); margin-bottom: var(--under); position: relative; z-index: 5; }
+.bar > * { grid-row: 1; }
+.logo { grid-column: 1 / span 6; display: flex; align-items: center; gap: var(--s2); margin: 0; font-size: var(--t-logo); font-weight: var(--bold); letter-spacing: var(--track); white-space: nowrap; transition: opacity var(--lag) var(--out); }
+.logo svg { width: var(--disc-size); height: var(--disc-size); flex: none; }
+.logo .front { fill: var(--disc); }
+.logo .back { fill: var(--disc-trace); }
+.cell { display: grid; place-items: center; min-width: var(--tap); background: var(--blank); transition: transform var(--press) var(--out); }
+.cell svg, .search > svg { width: var(--icon); height: var(--icon); }
+.search { grid-column: -8 / -3; position: relative; background: var(--blank); }
+.search > svg { position: absolute; left: calc((var(--cw) - var(--icon)) / 2); top: calc((var(--rh) - var(--icon)) / 2); pointer-events: none; }
+.search input {
+  display: block; width: 100%; height: 100%; padding: 0 var(--tap) 0 var(--cw); border: 0; background: none; appearance: none; -webkit-appearance: none;
+  font-size: var(--t-ui); font-weight: var(--medium); outline: none; caret-color: var(--type);
+}
+.search input::placeholder { color: var(--type-soft); opacity: 1; }
+.search input::-webkit-search-cancel-button { display: none; }
+.search button { position: absolute; right: 0; top: 0; width: var(--tap); height: 100%; display: grid; place-items: center; transition: transform var(--press) var(--out); }
+.search button svg { width: var(--icon-s); height: var(--icon-s); }
+.favs { grid-column: -3 / -2; }
+.theme { grid-column: -2 / -1; }
+.favs[aria-pressed="true"] { background: var(--type); color: var(--ground); }
+.favs[aria-pressed="true"] path { fill: currentColor; }
+.line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: miter; stroke-linecap: butt; }
+.sun, .moon { grid-area: 1 / 1; }
+[data-theme="light"] .sun, [data-theme="dark"] .moon { display: none; }
+
+[data-narrow] .logo { grid-column: 1 / span 3; }
+[data-narrow] .search { grid-column: -4 / -3; }
+[data-narrow] .search:focus-within, [data-narrow] .search[data-has] { grid-column: 1 / -3; }
+[data-narrow] .search:not(:focus-within):not([data-has]) input { padding: 0 0 0 var(--cw); }
+[data-narrow] .bar:has(.search:focus-within, .search[data-has]) .logo { opacity: 0; }
+
+/* ── The day in one line: every ink, as wide as the number of coins wearing it ── */
+.day { display: flex; align-items: center; gap: var(--s2); height: var(--foot); font-size: var(--t-small); }
+.strip { display: flex; gap: var(--strip-g); width: calc(var(--cw) * 6 + var(--g) * 5); height: var(--strip-h); }
+.strip span { background: var(--fill); min-width: 3px; }
+.day time { margin-left: auto; }
+
+.app[data-flow] .bar { position: sticky; top: 0; height: calc(var(--rh) + var(--top)); padding-top: var(--top); margin-top: calc(var(--top) * -1); margin-bottom: 0; background: var(--ground); }
+.app[data-flow] .day { order: 1; height: var(--tap); }
+.app[data-flow] .strip { flex: 1; width: auto; }
+.app[data-flow] .wall { order: 2; margin-bottom: calc(var(--foot) + 24px); }
+.app[data-flow] .bar::after { content: ""; position: absolute; inset: 0 calc(var(--edge) * -1); background: var(--ground); z-index: -1; }
+
+/* ── The wall ── */
+.wall { position: relative; flex: none; }
+.tile {
+  position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); padding: 0;
+  background: var(--blank); color: var(--ink); overflow: hidden;
+  transition: transform var(--press) var(--out), color 0s linear calc(var(--t) + var(--lag));
+}
+.fill { position: absolute; inset: 0; background: var(--fill); transition: opacity var(--fade) var(--out); }
+.face { position: absolute; inset: 0; transition: opacity var(--fade) var(--out); }
+.face span { position: absolute; left: var(--pad); display: inline-block; white-space: nowrap; line-height: 1; }
+.sym { font-weight: var(--bold); letter-spacing: -0.01em; }
+.sym[data-slim] { font-stretch: var(--narrow); }
+.usd { font-weight: var(--bold); letter-spacing: var(--track); }
+.chg { font-weight: var(--medium); }
+
+/* Small: symbol on the floor. Mid: symbol and change. Large: symbol up top, price across the floor. */
+.tile[data-size="s"] .sym { bottom: var(--pad); font-stretch: var(--narrow); }
+.tile[data-size="m"] .chg { bottom: var(--pad); }
+.tile[data-size="m"] .sym { bottom: calc(var(--pad) + var(--chg) + var(--s1)); }
+.tile[data-size="l"] .sym { top: var(--pad); }
+.tile[data-size="l"] .chg { bottom: var(--pad); }
+.tile[data-size="l"] .usd { bottom: calc(var(--pad) + var(--chg) * 1.35); }
+
+/* The two-disc mark as the notch: the coin stays, its trace moves by the size of the day. */
+.mk { position: absolute; width: var(--box); height: var(--box); --box: calc(var(--r) * 2 + var(--off)); }
+.tile .mk { top: var(--pad); right: var(--pad); left: auto; }
+.mk i { position: absolute; width: calc(var(--r) * 2); height: calc(var(--r) * 2); border-radius: 50%; }
+.mk[data-dir="up"] i { left: 0; bottom: 0; }
+.mk[data-dir="down"] i { right: 0; top: 0; }
+.mk .bk { background: var(--trace); transform: translate(calc(var(--off) * var(--sx)), calc(var(--off) * var(--sx) * -1)); }
+.mk[data-dir="up"] { --sx: 1; }
+.mk[data-dir="down"] { --sx: -1; }
+.mk[data-dir="still"] i { left: 0; top: 0; }
+.mk[data-dir="still"] .bk { display: none; }
+/* The coin is knocked out of its trace, so the trace is always a bitten crescent: shape alone gives the direction. */
+.mk .fr { background: currentColor; box-shadow: 0 0 0 max(1px, calc(var(--r) * 0.14)) var(--fill); }
+.tile .st { position: absolute; top: var(--pad); right: calc(var(--pad) + var(--r) * 2 + var(--off) + 4px); width: calc(var(--r) * 2 + 1px); height: calc(var(--r) * 2 + 1px); fill: currentColor; display: none; }
+.tile[data-fav] .st { display: block; }
+
+.tile[data-off] { pointer-events: none; }
+.tile[data-off] .fill, .tile[data-off] .face { opacity: 0; }
+
+/* Load: neutral cloth, then the ink arrives in one wave and every coin leaves its trace. */
+.wall[data-wave="wait"] .fill { opacity: 0; }
+.wall[data-wave="wait"] .tile { color: var(--type); }
+.wall[data-wave="wait"] .bk { transform: none; opacity: 0; }
+.wall[data-wave="wait"] .fr { box-shadow: none; }
+.wall[data-wave="run"] .fill { transition: opacity var(--wave) var(--out) var(--t); }
+.wall[data-wave="run"] .bk { transition: transform var(--wave) var(--out) calc(var(--t) + var(--lag)), opacity var(--blink) linear calc(var(--t) + var(--lag)); }
+.wall[data-wave="done"] .tile { transition: transform var(--press) var(--out); }
+
+.empty { position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; font-size: var(--t-empty); font-weight: var(--bold); letter-spacing: var(--track); line-height: 1; color: var(--type); padding: var(--s-empty); }
+.empty svg { width: var(--star-empty); height: auto; }
+
+/* ── The open coin ── */
+.veil { position: fixed; inset: 0; z-index: 8; }
+.panel { position: fixed; z-index: 9; left: var(--px); top: var(--py); width: var(--pw); height: var(--ph); color: var(--ink); }
+.panel-fill { position: absolute; inset: 0; background: var(--fill); outline: var(--g) solid var(--ground); transform-origin: 0 0; }
+.panel-in { position: absolute; inset: 0; display: flex; flex-direction: column; padding: var(--panel-pad) var(--panel-pad) 0; overflow: hidden auto; overscroll-behavior: contain; }
+.head { display: flex; align-items: flex-start; gap: 4px; flex: none; }
+.who { flex: 1; min-width: 0; }
+.who h2 { margin: 0; font-size: var(--name); font-weight: var(--bold); letter-spacing: var(--track); line-height: var(--tight); overflow-wrap: anywhere; text-wrap: balance; }
+.who p { margin: var(--s2) 0 0; font-size: var(--t-body); line-height: 1.2; }
+.act { flex: none; width: var(--tap); height: var(--tap); display: grid; place-items: center; margin-top: calc(var(--s2) * -1); transition: transform var(--press) var(--out); }
+.act:last-child { margin-right: calc(var(--s2) * -1); }
+.act svg { width: var(--icon-l); height: var(--icon-l); }
+.act[aria-pressed="true"] path { fill: currentColor; }
+.now { flex: none; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s2) var(--s4); margin-top: var(--s-now); }
+.now .usd { display: inline-block; white-space: nowrap; line-height: 0.86; }
+.move { display: flex; align-items: center; gap: var(--s2); font-size: var(--t-move); font-weight: var(--bold); letter-spacing: var(--track); line-height: 1; white-space: nowrap; }
+.move .mk { position: relative; flex: none; --r: 11px; }
+.figs { flex: none; display: grid; grid-template-columns: repeat(3, auto); justify-content: space-between; gap: var(--s2); margin: var(--s-figs) 0 0; }
+.figs dt { font-size: var(--t-small); }
+.figs dd { margin: var(--s1) 0 0; font-size: var(--t-fig); font-weight: var(--bold); letter-spacing: var(--track); line-height: 1; }
+.week { position: relative; flex: 1 0 var(--week-min); margin: var(--s3) calc(var(--panel-pad) * -1) 0; }
+.week svg { position: absolute; left: 0; top: 0; width: calc(100% - var(--panel-pad) - var(--coin)); height: 100%; fill: var(--trace); }
+.week i { position: absolute; left: calc(100% - var(--panel-pad) - var(--coin)); top: var(--end); width: calc(var(--coin) * 2); height: calc(var(--coin) * 2); margin: calc(var(--coin) * -1); border-radius: 50%; background: currentColor; }
+
+/* ── Press, hover, focus ── */
+.tile:active, .cell:active, .act:active, .search button:active { transform: scale(0.97); }
+:focus-visible { outline: var(--ring) solid var(--type); outline-offset: 1px; }
+.tile:focus-visible { z-index: 2; }
+.search:has(input:focus-visible) { outline: var(--ring) solid var(--type); outline-offset: 1px; }
+.search input:focus-visible { outline: none; }
+.search button:focus-visible, .act:focus-visible { outline-color: currentColor; outline-offset: -6px; outline-width: var(--ring-in); }
+.panel h2:focus { outline: none; }
+@media (hover: hover) and (pointer: fine) {
+  .tile:hover:not(:focus-visible) { outline: var(--ring-in) solid var(--type); outline-offset: 0; z-index: 1; }
+  .cell:hover { outline: var(--ring-in) solid var(--type); }
+  .cell:focus-visible { outline-width: var(--ring); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tile { transition-property: color, opacity; }
+  .cell, .act, .search button, .wall[data-wave="done"] .tile { transition-property: opacity; }
+  .tile:active, .cell:active, .act:active, .search button:active { transform: none; opacity: 0.7; }
+  .wall[data-wave="wait"] .bk { transform: translate(calc(var(--off) * var(--sx)), calc(var(--off) * var(--sx) * -1)); }
+  .wall[data-wave="run"] .bk { transition-property: opacity; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <header class="bar">
+    <h1 class="logo">
+      <svg viewBox="0 0 28 28" aria-hidden="true"><circle class="back" cx="18" cy="18" r="10"/><circle class="front" cx="10" cy="10" r="10"/></svg>
+      <span>Cointrace</span>
+    </h1>
+    <div class="search" id="search" role="search">
+      <input id="q" type="search" placeholder="Search" aria-label="Search coins" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="go">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle class="line" cx="10" cy="10" r="6.5"/><path class="line" d="M15 15l6 6"/></svg>
+      <button type="button" id="clear" aria-label="Clear search" hidden><svg viewBox="0 0 16 16" aria-hidden="true"><path class="line" d="M2 2l12 12M14 2L2 14"/></svg></button>
+    </div>
+    <button type="button" class="cell favs" id="favs" aria-pressed="false" aria-label="Starred only"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M12 3.4l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17.2l-5.4 2.9 1.1-6.1L3.2 9.8l6.1-.8z"/></svg></button>
+    <button type="button" class="cell theme" id="theme" aria-label="Dark theme"><svg class="moon" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M20.5 14.2A8.8 8.8 0 0 1 9.8 3.5a8.8 8.8 0 1 0 10.7 10.7z"/></svg><svg class="sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="5" fill="currentColor"/><path class="line" d="M12 1.5v3M12 19.5v3M1.5 12h3M19.5 12h3M4.6 4.6l2.1 2.1M17.3 17.3l2.1 2.1M4.6 19.4l2.1-2.1M17.3 6.7l2.1-2.1"/></svg></button>
+  </header>
+  <main class="wall" id="wall" data-wave="wait" aria-label="Coins">
+    <div class="empty" id="empty" hidden></div>
+  </main>
+  <div class="day" id="day" hidden>
+    <div class="strip" id="strip" role="img"></div>
+    <time id="clock"></time>
+  </div>
+</div>
+<div class="sr" id="live" role="status"></div>
+
+<div class="veil" id="veil" hidden></div>
+<section class="panel" id="panel" role="dialog" aria-modal="true" aria-labelledby="pName" hidden>
+  <div class="panel-fill" id="pFill"></div>
+  <div class="panel-in" id="pIn">
+    <div class="head">
+      <div class="who"><h2 id="pName" tabindex="-1"></h2><p id="pSym"></p></div>
+      <button type="button" class="act" id="pStar" aria-pressed="false" aria-label="Star"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M12 3.4l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 17.2l-5.4 2.9 1.1-6.1L3.2 9.8l6.1-.8z"/></svg></button>
+      <button type="button" class="act" id="pClose" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="line" d="M4 4l16 16M20 4L4 20"/></svg></button>
+    </div>
+    <div class="now"><span class="usd" id="pUsd"></span><span class="move"><span class="mk" id="pMk" aria-hidden="true"><i class="bk"></i><i class="fr"></i></span><span id="pChg"></span></span></div>
+    <dl class="figs"><div><dt>Market cap</dt><dd id="pCap"></dd></div><div><dt>Volume</dt><dd id="pVol"></dd></div><div><dt>Supply</dt><dd id="pSup"></dd></div></dl>
+    <div class="week" id="pWeek" role="img" aria-label="Seven day price"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path id="pPath"/></svg><i></i></div>
+  </div>
+</section>
+
+<script>
+"use strict";
+/*LAYOUT*/
+// A quilt, not a squarified treemap: every coin gets a block from a small shape vocabulary, the block
+// areas add up to exactly cols × rows, larger blocks are placed first where their edges line up, and
+// the one-cell tail fills whatever is left. Gap-free by construction, and the same grid always
+// gives the same wall.
+const SHAPES = { 1: [1, 1], 2: [2, 1], 4: [2, 2], 6: [3, 2], 9: [3, 3], 12: [4, 3], 16: [4, 4], 20: [5, 4], 25: [5, 5], 30: [6, 5], 36: [6, 6], 42: [7, 6], 48: [8, 6], 56: [8, 7], 63: [9, 7] };
+const AREAS = Object.keys(SHAPES).map(Number);
+
+function quilt(items, cols, rows, flow) {
+  const N = cols * rows;
+  const areas = AREAS.filter((a) => SHAPES[a][0] <= cols && SHAPES[a][1] <= Math.max(2, rows * 0.72));
+  const top = areas.length - 1;
+  const snap = (b, wide) => {
+    let i = 0;
+    while (i < top && b >= Math.sqrt(areas[i] * areas[i + 1])) i++;
+    return wide && i === 0 ? 1 : i;
+  };
+  const size = (k) => items.map((d) => snap(k * d.weight, d.wide));
+  const total = (lv) => lv.reduce((s, i) => s + areas[i], 0);
+  let lo = 0, hi = 60;
+  for (let n = 0; n < 40; n++) { const k = (lo + hi) / 2; total(size(k)) <= N ? (lo = k) : (hi = k); }
+  const lv = size(lo);
+  let left = N - total(lv);
+  if (left < 0) return null;
+  while (left > 0) {
+    let best = -1, bv = 0;
+    for (let i = 0; i < lv.length; i++) {
+      if (lv[i] === top) continue;
+      const step = areas[lv[i] + 1] - areas[lv[i]];
+      if (step > left) continue;
+      const v = (lo * items[i].weight) / areas[lv[i] + 1];
+      if (v > bv) { bv = v; best = i; }
+    }
+    if (best < 0) return null;
+    left -= areas[lv[best] + 1] - areas[lv[best]];
+    lv[best]++;
+  }
+
+  const order = items.map((_, i) => i).filter((i) => lv[i] > 0).sort((a, b) => areas[lv[b]] - areas[lv[a]] || a - b);
+  const units = items.map((_, i) => i).filter((i) => lv[i] === 0);
+  let bestWall = null, bestScore = -Infinity;
+
+  for (let seed = 1; seed <= 16; seed++) {
+    let s = seed * 7919;
+    const rnd = () => ((s = (s * 48271) % 2147483647) / 2147483647);
+    const grid = new Int16Array(N).fill(-1);
+    const vx = new Int16Array(cols + 1), vy = new Int16Array(rows + 1);
+    vx[0] = vx[cols] = vy[0] = vy[rows] = 2;
+    const at = new Array(items.length);
+    const bigs = [];
+    const put = (i, x, y, w, h) => {
+      at[i] = { x, y, w, h };
+      for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) grid[r * cols + c] = i;
+      vx[x]++; vx[x + w]++; vy[y]++; vy[y + h]++;
+      if (w * h >= 6) bigs.push([x + w / 2, y + h / 2, w * h]);
+    };
+    const free = (x, y, w, h) => {
+      for (let r = y; r < y + h; r++) for (let c = x; c < x + w; c++) if (grid[r * cols + c] >= 0) return false;
+      return true;
+    };
+    const solid = (x, y) => x < 0 || y < 0 || x >= cols || y >= rows || grid[y * cols + x] >= 0;
+    const twin = (x, y, w, h) => {
+      const same = (c, r) => {
+        if (c < 0 || r < 0 || c >= cols || r >= rows) return 0;
+        const t = at[grid[r * cols + c]];
+        return t && t.w === w && t.h === h && (w > h ? t.x === x : t.y === y) ? 1 : 0;
+      };
+      return w > h ? same(x, y - 1) + same(x, y + h) : same(x - 1, y) + same(x + w, y);
+    };
+    let ok = true;
+    order.forEach((i, n) => {
+      if (!ok) return;
+      const [a, b] = SHAPES[areas[lv[i]]];
+      if (n === 0) { // The largest coin leads: top left, on the wall's edge.
+        put(i, 0, 0, a, b);
+        return;
+      }
+      const turns = a === b || items[i].wide || b > cols ? [[a, b]] : [[a, b], [b, a]];
+      let pick = null, pv = -Infinity;
+      for (const [w, h] of turns) for (let y = 0; y + h <= rows; y++) for (let x = 0; x + w <= cols; x++) {
+        if (!free(x, y, w, h)) continue;
+        let touch = 0;
+        for (let c = x; c < x + w; c++) touch += solid(c, y - 1) + solid(c, y + h);
+        for (let r = y; r < y + h; r++) touch += solid(x - 1, r) + solid(x + w, r);
+        const line = Math.min(vx[x], 2) + Math.min(vx[x + w], 2) + Math.min(vy[y], 2) + Math.min(vy[y + h], 2);
+        let v = (touch / (w + h)) * 0.9 + line * 0.42 + rnd() * 1.5;
+        if (w * h === 2) v -= twin(x, y, w, h) * 1.6; // no ladders of identical strips
+        if (w * h >= 6) for (const g of bigs) {
+          const d = Math.hypot((x + w / 2 - g[0]) / cols, (y + h / 2 - g[1]) / (flow ? cols : rows));
+          v -= Math.max(0, 0.55 - d) * 1.6 * Math.min(1, g[2] / 20);
+        }
+        if (flow) { // tall walls still read by rank, with the two-cell strips scattered through the tail
+          const to = w * h > 2 ? (n / order.length) * 0.95 : 0.3 + 0.68 * ((n * 0.618) % 1);
+          v -= Math.abs((y + h / 2) / rows - to) * 5;
+        }
+        if (v > pv) { pv = v; pick = [x, y, w, h]; }
+      }
+      if (!pick) { ok = false; return; }
+      put(i, ...pick);
+    });
+    if (!ok) continue;
+    let u = 0;
+    for (let c = 0; c < N; c++) if (grid[c] < 0) { const i = units[u++]; put(i, c % cols, (c / cols) | 0, 1, 1); }
+    // Judge the wall: no confetti (patches of single cells), no seam running edge to edge.
+    let score = 0;
+    const one = (c, r) => { const t = at[grid[r * cols + c]]; return t.w * t.h === 1; };
+    for (let r = 0; r + 1 < rows; r++) for (let c = 0; c + 1 < cols; c++) if (one(c, r) && one(c + 1, r) && one(c, r + 1) && one(c + 1, r + 1)) score -= 1.2;
+    for (let c = 1; c < cols; c++) { let run = 0; for (let r = 0; r < rows; r++) run += grid[r * cols + c] !== grid[r * cols + c - 1]; if (run === rows) score -= 6; else if (run > rows * 0.45) score += 0.5; }
+    for (let r = 1; r < rows; r++) { let run = 0; for (let c = 0; c < cols; c++) run += grid[r * cols + c] !== grid[(r - 1) * cols + c]; if (run === cols) score -= flow ? 1.5 : 6; else if (run > cols * 0.45) score += 0.5; }
+    if (score > bestScore) { bestScore = score; bestWall = at; }
+  }
+  return bestWall;
+}
+
+// Advance widths (em, bold grotesk, on the wide side) so type is sized right before any font arrives.
+const WIDE = "MW@%", SLIM = "Iijl.,:;'|!() ", NARROW = "ftr-J";
+function emWidth(text) {
+  let n = 0;
+  for (const c of text) n += c > "\u2E80" ? 1.02 : WIDE.includes(c) ? 0.9 : SLIM.includes(c) ? 0.31 : NARROW.includes(c) ? 0.46 : c >= "0" && c <= "9" ? 0.585 : c >= "A" && c <= "Z" ? 0.7 : c === "−" || c === "+" ? 0.6 : 0.58;
+  return n;
+}
+// The same at --narrow. Chinese glyphs come from the system face and never condense.
+const slimWidth = (text) => [...text].reduce((n, c) => n + emWidth(c) * (c > "\u2E80" ? 1 : 0.8), 0);
+const fitSize = (cap, max, em) => Math.floor(Math.min(cap, max / em) * 10) / 10;
+
+// What goes in a block of w × h pixels, and how big.
+function face(d, w, h, area) {
+  const u = Math.min(w, h);
+  if (area <= 2) {
+    const pad = u < 50 ? 5 : 6, r = u < 50 ? 4 : 4.5;
+    return { size: "s", pad, r, sym: { cap: w > h ? 18 : 15, max: w - pad * 2, em: slimWidth(d.sym) } };
+  }
+  if (area <= 4) {
+    const pad = 10, r = 7;
+    return { size: "m", pad, r, sym: { cap: 24, max: w - pad * 2, em: emWidth(d.sym) }, chg: { cap: 14, max: w - pad * 2, em: emWidth(d.chg) } };
+  }
+  const pad = Math.min(24, Math.max(10, u * 0.07)), r = Math.min(30, Math.max(8, u * 0.075)), inner = w - pad * 2;
+  const usd = { cap: Math.min(132, h * 0.27), max: inner, em: emWidth(d.usd) };
+  const chg = { cap: Math.min(32, Math.max(14, u * 0.08)), max: inner, em: emWidth(d.chg) };
+  // The symbol always leaves room for the mark and a star beside it.
+  const cap = Math.min(52, Math.max(17, u * 0.16)), max = inner - r * (4 + d.mag) - 12, slim = max / emWidth(d.sym) < cap * 0.8;
+  return { size: "l", pad, r, usd, chg, sym: { cap, max, slim, em: slim ? slimWidth(d.sym) : emWidth(d.sym) } };
+}
+
+const GUTTER = 6, MIN_PITCH = 50, FOOT = 72;
+const wideAt = (sym, w) => fitSize(15, w - (w < 50 ? 10 : 12), slimWidth(sym)) < 12;
+
+// One logic, two walls: everything in one screen when 100 honest targets fit, a tall scroll when not.
+function plan(coins, vw, vh) {
+  const top = vw < 600 ? 12 : 18, under = 14, side = vw < 600 ? 12 : vw < 1000 ? 20 : 28;
+  const W = vw - side * 2 + GUTTER;
+  const items = (w) => coins.map((d) => ({ weight: d.weight, wide: wideAt(d.sym, w) }));
+  const H = vh - top - 48 - under - FOOT + GUTTER - 1; // -1: a fractional row pitch rounded up and left the page 1px too tall
+  const pitch = Math.max(MIN_PITCH, Math.sqrt((W * Math.max(H, 1)) / 320));
+  let cols = Math.floor(W / pitch), rows = Math.floor(H / pitch);
+  if (cols >= 14 && rows >= 9 && cols * rows >= 225) {
+    const px = Math.floor(W / cols), py = Math.floor(H / rows), at = quilt(items(px - GUTTER), cols, rows, false);
+    if (at) return { flow: false, cols, rows, px, py, at, top, under, edge: Math.floor((vw - cols * px + GUTTER) / 2) };
+  }
+  cols = Math.max(6, Math.floor(W / 64));
+  const px = Math.floor(W / cols), list = items(px - GUTTER);
+  const base = { flow: true, cols, px, py: px, top, under, edge: Math.floor((vw - cols * px + GUTTER) / 2) };
+  rows = Math.ceil(246 / cols);
+  for (let n = 0; n < 6; n++, rows++) { const at = quilt(list, cols, rows, true); if (at) return { ...base, rows, at }; }
+  return { ...base, rows: Math.ceil(coins.length / cols), at: coins.map((_, i) => ({ x: i % cols, y: (i / cols) | 0, w: 1, h: 1 })) };
+}
+/*END*/
+
+const usdWhole = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+const usdCents = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumSignificantDigits: 3 });
+function money(n) {
+  if (!Number.isFinite(n)) return "–";
+  const a = Math.abs(n);
+  if (a >= 1000) return "$" + usdWhole.format(n);
+  if (a >= 1) return "$" + usdCents.format(n);
+  if (a >= 0.01) return "$" + n.toFixed(4);
+  if (a === 0) return "$0";
+  return "$" + n.toFixed(Math.min(20, 2 - Math.floor(Math.log10(a))));
+}
+const big = (n, sign = "") => (Number.isFinite(n) && n > 0 ? sign + compact.format(n) : "–");
+function percent(p) {
+  const s = Math.abs(p).toFixed(2);
+  return (s === "0.00" ? "" : p < 0 ? "−" : "+") + s + "%";
+}
+// Steps tuned to a real day: about 40 coins still, the rest split evenly over four inks each way.
+function stepOf(p) {
+  const a = Math.abs(p);
+  if (a < 0.15) return p < 0 ? "f0" : "f1";
+  return (p < 0 ? "d" : "u") + (a < 0.8 ? 1 : a < 1.4 ? 2 : a < 3 ? 3 : 4);
+}
+// How far the trace slides from the coin, in radii.
+function shift(p) {
+  const a = Math.abs(p);
+  return a < 0.15 ? 0 : Math.min(1.3, 0.36 + (0.9 * Math.log1p(a)) / Math.log1p(15));
+}
+
+const dirOf = (p) => (shift(p) === 0 ? "still" : p < 0 ? "down" : "up"); // a still coin is one disc
+
+const $ = (id) => document.getElementById(id);
+const root = document.documentElement, app = $("app"), wall = $("wall"), q = $("q"), panel = $("panel"), pFill = $("pFill"), pIn = $("pIn");
+const calm = matchMedia("(prefers-reduced-motion: reduce)");
+const THEME = "cointrace-lab-05-mosaic-theme", FAVS = "cointrace-lab-favs";
+const EASE_OUT = "cubic-bezier(0.23, 1, 0.32, 1)", EASE_TRAVEL = "cubic-bezier(0.77, 0, 0.175, 1)";
+let coins = [], tiles = [], layout = null, starredOnly = false, openAt = -1, closing = false;
+
+const read = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const write = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+function loadFavs() {
+  try { const v = JSON.parse(read(FAVS) || "[]"); return new Set(Array.isArray(v) ? v.filter((x) => typeof x === "string") : []); } catch { return new Set(); }
+}
+let favs = loadFavs();
+
+/* ── Theme ── */
+function paintTheme() {
+  const dark = root.dataset.theme === "dark";
+  $("theme").setAttribute("aria-label", dark ? "Light theme" : "Dark theme");
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue("--ground").trim();
+}
+$("theme").addEventListener("click", () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; write(THEME, root.dataset.theme); paintTheme(); });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => { if (!read(THEME)) { root.dataset.theme = e.matches ? "dark" : "light"; paintTheme(); } });
+paintTheme();
+
+/* ── Building the wall ── */
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+function mark(p) {
+  const m = el("span", "mk");
+  m.setAttribute("aria-hidden", "true");
+  m.append(el("i", "bk"), el("i", "fr"));
+  m.dataset.dir = dirOf(p);
+  return m;
+}
+function build() {
+  const frag = document.createDocumentFragment();
+  tiles = coins.map((d, i) => {
+    const t = el("button", "tile");
+    t.type = "button";
+    t.dataset.step = d.step;
+    t.setAttribute("aria-label", `${d.name}, ${d.usd}, ${d.chg}`);
+    const f = el("span", "face");
+    f.setAttribute("aria-hidden", "true");
+    const sym = el("span", "sym", d.sym), usd = el("span", "usd", d.usd), chg = el("span", "chg", d.chg), mk = mark(d.p);
+    const st = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    st.setAttribute("viewBox", "2 2 20 20");
+    st.setAttribute("class", "st");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", "M12 2.2l3 6.3 6.9.9-5 4.8 1.2 6.8L12 17.7 5.9 21l1.2-6.8-5-4.8 6.9-.9z");
+    st.append(path);
+    f.append(sym, usd, chg, mk, st);
+    t.append(el("span", "fill"), f);
+    t.addEventListener("click", () => openCoin(i));
+    frag.append(t);
+    return { t, sym, usd, chg, mk };
+  });
+  wall.append(frag);
+}
+
+const texts = []; // every sized run: { node, size, cap, max }
+function setText(node, spec) {
+  node.hidden = !spec;
+  if (!spec) return 0;
+  const size = fitSize(spec.cap, spec.max, spec.em);
+  node.style.fontSize = size + "px";
+  node.toggleAttribute("data-slim", !!spec.slim);
+  texts.push({ node, size, cap: spec.cap, max: spec.max });
+  return size;
+}
+// Second pass, against the real glyphs: nothing may clip, and prices meet their full measure.
+function settle(list) {
+  const seen = list.map((x) => x.node.offsetWidth);
+  list.forEach((x, i) => {
+    if (!seen[i]) return;
+    const size = Math.floor(Math.min(x.cap, (x.size * (x.max - 1)) / seen[i]) * 10) / 10;
+    if (Math.abs(size - x.size) > 0.2) { x.node.style.fontSize = size + "px"; x.size = size; }
+  });
+}
+function lay(force) {
+  if (!coins.length) return;
+  const vw = root.clientWidth, vh = innerHeight;
+  // A phone's address bar changes the height all the time; only the one-screen wall cares.
+  if (!force && layout && layout.vw === vw && (layout.vh === vh || (layout.flow && vw < 700))) { if (openAt >= 0) { placePanel(); fillPanelType(); } return; }
+  const L = (layout = plan(coins, vw, vh));
+  L.vw = vw;
+  L.vh = vh;
+  const px = (n) => n + "px";
+  const cw = L.px - GUTTER;
+  app.toggleAttribute("data-flow", L.flow);
+  root.toggleAttribute("data-flow", L.flow);
+  root.toggleAttribute("data-narrow", L.cols < 12);
+  for (const [k, v] of [["--cols", L.cols], ["--cw", px(cw)], ["--rh", px(L.flow ? Math.min(56, Math.max(44, cw)) : 48)], ["--edge", px(L.edge)], ["--top", px(L.top)], ["--under", px(L.under)]]) root.style.setProperty(k, v);
+  wall.style.height = px(L.rows * L.py - GUTTER);
+  texts.length = 0;
+  L.at.forEach((b, i) => {
+    const n = tiles[i], d = coins[i], s = n.t.style;
+    const w = b.w * L.px - GUTTER, h = b.h * L.py - GUTTER, f = face(d, w, h, b.w * b.h);
+    n.t.dataset.size = f.size;
+    s.setProperty("--x", px(b.x * L.px)); s.setProperty("--y", px(b.y * L.py)); s.setProperty("--w", px(w)); s.setProperty("--h", px(h));
+    s.setProperty("--pad", px(f.pad)); s.setProperty("--r", px(f.r)); s.setProperty("--off", px(Math.round(f.r * (f.size === "s" ? Math.sign(d.mag) * 1.05 : d.mag) * 10) / 10));
+    s.setProperty("--t", Math.round(Math.min(1, (b.x * L.px + b.y * L.py) / (vw + Math.min(vh, L.rows * L.py))) * 620) + "ms");
+    setText(n.sym, f.sym); setText(n.usd, f.usd);
+    s.setProperty("--chg", px(setText(n.chg, f.chg)));
+  });
+  settle(texts);
+  if (openAt >= 0) { root.toggleAttribute("data-lock", L.flow); placePanel(); fillPanelType(); }
+}
+
+/* ── Filtering recolors the wall; it never moves a tile ── */
+function filter(scroll) {
+  const s = q.value.trim().toLowerCase();
+  $("search").toggleAttribute("data-has", q.value !== "");
+  $("clear").hidden = q.value === "";
+  let hits = 0, first = -1;
+  coins.forEach((d, i) => {
+    const on = (!starredOnly || favs.has(d.id)) && (!s || d.key.includes(s));
+    const t = tiles[i].t;
+    t.toggleAttribute("data-off", !on);
+    t.tabIndex = on ? 0 : -1;
+    on ? t.removeAttribute("aria-hidden") : t.setAttribute("aria-hidden", "true");
+    if (on) { hits++; if (first < 0) first = i; }
+  });
+  const empty = $("empty");
+  empty.hidden = hits > 0;
+  if (!hits) {
+    if (s) empty.textContent = "No match";
+    else { empty.textContent = ""; const g = $("favs").querySelector("svg").cloneNode(true); empty.append(g); }
+  }
+  $("live").textContent = s || starredOnly ? (hits ? `${hits} of ${coins.length}` : s ? "No match" : "No starred coins") : "";
+  // On the tall wall the best match can sit below the fold: bring it in.
+  if (scroll && layout && layout.flow && (s || starredOnly)) {
+    let y = 0;
+    if (first >= 0) {
+      const r = tiles[first].t.getBoundingClientRect(), head = 72;
+      if (r.top >= head && r.bottom <= Math.min(innerHeight * 0.5, innerHeight - FOOT)) return;
+      y = Math.max(0, r.top + scrollY - head - 48);
+    }
+    scrollTo({ top: y, behavior: calm.matches ? "auto" : "smooth" });
+  }
+  return first;
+}
+q.addEventListener("input", () => filter(true));
+q.addEventListener("keydown", (e) => {
+  if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (q.value) { q.value = ""; filter(false); } q.blur(); }
+  else if (e.key === "Enter" && !e.isComposing) {
+    e.preventDefault();
+    const i = q.value.trim() ? tiles.findIndex((n) => !n.t.hasAttribute("data-off")) : -1;
+    q.blur();
+    if (i >= 0) openCoin(i);
+  }
+});
+$("clear").addEventListener("click", () => { q.value = ""; filter(false); q.focus(); });
+$("favs").addEventListener("click", () => { starredOnly = !starredOnly; $("favs").setAttribute("aria-pressed", starredOnly); filter(true); });
+
+function paintFavs() {
+  coins.forEach((d, i) => {
+    const on = favs.has(d.id);
+    tiles[i].t.toggleAttribute("data-fav", on);
+    tiles[i].t.setAttribute("aria-label", `${d.name}, ${d.usd}, ${d.chg}${on ? ", starred" : ""}`);
+  });
+  if (openAt >= 0) $("pStar").setAttribute("aria-pressed", favs.has(coins[openAt].id));
+}
+addEventListener("storage", (e) => { if (e.key === FAVS) { favs = loadFavs(); if (coins.length) { paintFavs(); filter(false); } } });
+
+/* ── The open coin: the tile takes over its part of the wall ── */
+const panelPad = () => Math.round(Math.min(30, Math.max(18, root.clientWidth * 0.022)));
+function placePanel() {
+  const L = layout, b = L.at[openAt], vw = root.clientWidth, vh = innerHeight, r = wall.getBoundingClientRect();
+  let x, y, w, h;
+  if (!L.flow) {
+    // On the grid, so its edges land in the gutters.
+    const cw = Math.min(L.cols, Math.max(Math.ceil(560 / L.px), Math.round(L.cols * 0.5)));
+    const ch = Math.min(L.rows, Math.max(Math.ceil(470 / L.py), Math.round(L.rows * 0.84)));
+    const cx = Math.min(L.cols - cw, Math.max(0, Math.round(b.x + b.w / 2 - cw / 2)));
+    const cy = Math.min(L.rows - ch, Math.max(0, Math.round(b.y + b.h / 2 - ch / 2)));
+    x = r.left + cx * L.px; y = r.top + cy * L.py; w = cw * L.px - GUTTER; h = ch * L.py - GUTTER;
+  } else {
+    w = Math.min(vw - L.edge * 2, 640);
+    h = Math.min(vh - FOOT - 12 - L.top, 620);
+    x = (vw - w) / 2;
+    y = Math.max(L.top, (vh - FOOT - h) / 2);
+  }
+  for (const [k, v] of [["--px", x], ["--py", y], ["--pw", w], ["--ph", h]]) panel.style.setProperty(k, Math.round(v) + "px");
+  panel.style.setProperty("--panel-pad", panelPad() + "px");
+  return { x, y, w, h };
+}
+function fillPanelType() {
+  const d = coins[openAt], w = parseFloat(panel.style.getPropertyValue("--pw")), inner = w - panelPad() * 2;
+  const long = d.name.length, wide = w > 520;
+  // The longest word has to fit beside the two buttons.
+  const word = Math.max(...d.name.split(/\s+/).map(emWidth));
+  const cap = long <= 14 ? (wide ? 48 : 38) : long <= 26 ? (wide ? 36 : 28) : wide ? 28 : 22;
+  panel.style.setProperty("--name", fitSize(cap, inner - 100, word) + "px");
+  const usd = $("pUsd"), max = wide ? inner - 200 : inner, em = emWidth(d.usd), top = wide ? 92 : 68;
+  const run = { node: usd, size: fitSize(top, max, em), cap: top, max };
+  usd.style.fontSize = run.size + "px";
+  settle([run]);
+}
+function silhouette(d) {
+  const v = d.spark;
+  if (!v.length) return { path: "", end: 50 };
+  const lo = Math.min(...v), hi = Math.max(...v), mid = (lo + hi) / 2 || 1;
+  // A floor on the range keeps a stablecoin's week as flat as it was.
+  const span = Math.max(hi - lo, mid * 0.05), base = mid - span / 2;
+  const y = (n) => 80 - ((n - base) / span) * 66;
+  const step = 100 / Math.max(1, v.length - 1);
+  return { path: "M0 100L" + v.map((n, i) => `${(i * step).toFixed(2)} ${y(n).toFixed(2)}`).join("L") + "L100 100Z", end: y(v[v.length - 1]) };
+}
+// The tile's own rectangle, expressed as a transform of the panel's.
+function fromTile(to) {
+  const r = tiles[openAt].t.getBoundingClientRect();
+  return `translate(${r.left - to.x}px, ${r.top - to.y}px) scale(${r.width / to.w}, ${r.height / to.h})`;
+}
+let runs = [];
+const stop = () => { runs.forEach((a) => a.cancel()); runs = []; };
+
+function openCoin(i) {
+  if (openAt >= 0 && !closing) return;
+  stop();
+  closing = false;
+  openAt = i;
+  const d = coins[i], s = silhouette(d);
+  panel.dataset.step = d.step;
+  $("pName").textContent = d.name;
+  $("pSym").textContent = `${d.sym} #${d.rank}`;
+  $("pUsd").textContent = d.usd;
+  $("pChg").textContent = d.chg;
+  $("pMk").dataset.dir = dirOf(d.p);
+  $("pMk").style.setProperty("--off", Math.round(11 * d.mag) + "px");
+  $("pCap").textContent = big(d.cap, "$");
+  $("pVol").textContent = big(d.vol, "$");
+  $("pSup").textContent = big(d.sup);
+  $("pPath").setAttribute("d", s.path);
+  $("pWeek").style.setProperty("--end", s.end + "%");
+  $("pStar").setAttribute("aria-pressed", favs.has(d.id));
+  panel.hidden = $("veil").hidden = false;
+  pIn.scrollTop = 0;
+  app.inert = true;
+  root.toggleAttribute("data-lock", layout.flow);
+  const to = placePanel();
+  fillPanelType();
+  $("pName").focus({ preventScroll: true });
+  if (calm.matches) { runs = [panel.animate({ opacity: [0, 1] }, { duration: 160, easing: EASE_OUT })]; return; }
+  runs = [
+    pFill.animate({ transform: [fromTile(to), "none"] }, { duration: 290, easing: EASE_TRAVEL }),
+    pIn.animate({ opacity: [0, 1] }, { duration: 180, delay: 110, easing: EASE_OUT, fill: "backwards" }),
+  ];
+}
+function closeCoin() {
+  if (openAt < 0 || closing) return;
+  closing = true;
+  stop();
+  const t = tiles[openAt].t, box = panel.getBoundingClientRect(), to = { x: box.left, y: box.top, w: box.width, h: box.height };
+  app.inert = false;
+  root.removeAttribute("data-lock");
+  (t.hasAttribute("data-off") ? $("favs") : t).focus({ preventScroll: true });
+  const done = () => { if (!closing) return; closing = false; openAt = -1; panel.hidden = $("veil").hidden = true; stop(); };
+  let last;
+  if (calm.matches) runs = [(last = panel.animate({ opacity: [1, 0] }, { duration: 120, easing: EASE_OUT, fill: "forwards" }))];
+  else runs = [
+    pIn.animate({ opacity: [1, 0] }, { duration: 80, easing: "linear", fill: "forwards" }),
+    (last = pFill.animate({ transform: ["none", fromTile(to)] }, { duration: 220, easing: EASE_TRAVEL, fill: "forwards" })),
+  ];
+  last.onfinish = done;
+}
+$("pClose").addEventListener("click", closeCoin);
+$("veil").addEventListener("click", closeCoin);
+$("pStar").addEventListener("click", () => {
+  const id = coins[openAt].id;
+  favs = loadFavs(); // the store is shared: start from what is there now
+  favs.has(id) ? favs.delete(id) : favs.add(id);
+  write(FAVS, JSON.stringify([...favs]));
+  paintFavs();
+  filter(false);
+});
+
+/* ── Keys: only / and Esc, never the viewer's ── */
+document.addEventListener("keydown", (e) => {
+  if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === "Escape") {
+    if (openAt >= 0) { e.preventDefault(); closeCoin(); }
+    else if (q.value) { e.preventDefault(); q.value = ""; filter(false); }
+  } else if (e.key === "/" && openAt < 0 && !/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName || "")) { e.preventDefault(); q.focus(); q.select(); }
+});
+
+/* ── Start ── */
+function wave() {
+  const run = () => { wall.dataset.wave = "run"; setTimeout(() => { wall.dataset.wave = "done"; }, 1200); };
+  if (document.hidden) { wall.dataset.wave = "done"; return; }
+  // After load, so a preloaded copy waits for the moment it is first shown.
+  let begun = false;
+  const begin = () => { if (!begun) { begun = true; requestAnimationFrame(() => requestAnimationFrame(run)); } };
+  if (document.readyState === "complete") begin();
+  else { addEventListener("load", begin); setTimeout(begin, 1500); }
+}
+function day() {
+  const strip = $("strip"), order = ["d4", "d3", "d2", "d1", "f0", "f1", "u1", "u2", "u3", "u4"];
+  strip.replaceChildren(...order.filter((s) => coins.some((d) => d.step === s)).map((s) => {
+    const n = el("span");
+    n.dataset.step = s;
+    n.style.flex = `${coins.filter((d) => d.step === s).length} 1 0`;
+    return n;
+  }));
+  const up = coins.filter((d) => d.p > 0).length, down = coins.filter((d) => d.p < 0).length;
+  strip.setAttribute("aria-label", `${up} up, ${down} down`);
+  const at = new Date(Math.max(...coins.map((d) => Date.parse(d.at) || 0)));
+  const clock = $("clock");
+  clock.dateTime = at.toISOString();
+  clock.textContent = at.toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
+  $("day").hidden = false;
+}
+const shape = (c) => {
+  const p = Number.isFinite(c.price_change_percentage_24h) ? c.price_change_percentage_24h : 0, sym = String(c.symbol).toUpperCase();
+  return {
+    id: c.id, name: c.name, sym, rank: c.market_cap_rank, p, step: stepOf(p), mag: shift(p), usd: money(c.current_price), chg: percent(p),
+    cap: c.market_cap, vol: c.total_volume, sup: c.circulating_supply, spark: (c.spark || []).filter(Number.isFinite), at: c.last_updated,
+    weight: Math.sqrt(Math.max(c.market_cap, 1) / 1e9), key: `${c.name} ${sym}`.toLowerCase(),
+  };
+};
+let tick = 0;
+const relay = () => { cancelAnimationFrame(tick); tick = requestAnimationFrame(() => lay()); };
+addEventListener("resize", relay);
+new ResizeObserver(relay).observe(root); // a classic scrollbar arriving changes the width without a resize
+fetch("../assets/coins.json")
+  .then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then((list) => {
+    coins = list.map(shape);
+    build();
+    lay(true);
+    day();
+    paintFavs();
+    filter(false);
+    wave();
+    document.fonts?.ready.then(() => { settle(texts); if (openAt >= 0) fillPanelType(); });
+  })
+  .catch(() => { $("empty").hidden = false; $("empty").textContent = "No data"; });
+</script>
+</body>
+</html>

@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cointrace</title>
+<meta name="theme-color" content="#ffffff">
+<!--
+  INDEX. Type alone.
+  One rule sets every size on the page: type size = Bitcoin's size x sqrt(cap / largest cap), so the area of a line is
+  its market cap. Bitcoin is solved to fill the measure exactly; the tail settles on one floor size.
+  Each name ends in a full stop that is the two-disc mark: ink on the baseline, cyan thrown up or down by the 24h change.
+  There is no rule, box or logo at rest. The only line in the product is a coin's 7-day trace.
+-->
+<script>
+  (function () {
+    var t = null;
+    try { t = localStorage.getItem('cointrace-lab-index-theme'); } catch (e) {}
+    if (t !== 'light' && t !== 'dark') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=switzer@500&display=swap">
+<style>
+  :root {
+    /* type: one family, one weight */
+    --font: 'Switzer', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    --weight: 500;
+    --fs-base: 17px;          /* the floor every small coin settles on */
+    --fs-note: 14px;          /* change, labels */
+    --fs-rank: 13px;
+    --fs-word: 24px;          /* wordmark at rest */
+    --fs-query: 52px;         /* the same line once you type */
+    --fs-figure: clamp(22px, 3.7vw, 54px);
+    --lh-display: .95;
+    --lh-index: 1.15;
+    --track-ui: -.02em;
+    --track-display: -.045em;
+
+    /* space */
+    --pad: clamp(16px, 2.8vw, 40px);
+    --measure: 1680px;
+    --bar: 88px;
+    --rank: 40px;             /* hanging rank column, shared by header, rows and detail */
+    --gutter: 48px;
+    --tap: 44px;
+    --col-change: 56px;
+    --col-price: 102px;       /* fits $0.00000131 at the floor size */
+    --trace-h: clamp(92px, 12vw, 172px);
+    --tier: 20px;
+    --foot: 144px;
+
+    /* the disc pair */
+    --disc: .15em;
+    --disc-min: 7px;
+    --end: 12px;              /* discs at the ends of a trace */
+
+    /* motion */
+    --out: cubic-bezier(.23, 1, .32, 1);
+    --press: 160ms;
+    --fade: 200ms;
+    --settle: 700ms;
+    --draw: 700ms;
+
+    --radius: 0;
+    --hair: 1.25;
+    --ring: 2px;
+    --cyan: #78E9FF;
+  }
+  :root, [data-theme="light"] {
+    color-scheme: light;
+    --paper: #ffffff;
+    --ink: #0a0a0a;
+    --ink-2: #666666;
+    --dim: #757575;
+  }
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --paper: #060606;
+    --ink: #ecebe7;
+    --ink-2: #9b9a96;
+    --dim: #7d7c79;
+  }
+  @media (max-width: 639px) {
+    :root {
+      --fs-base: 16px;
+      --fs-word: 21px;
+      --fs-query: 36px;
+      --bar: 64px;
+      --rank: 28px;
+      --col-price: 96px;
+      --tier: 6px;
+      --trace-h: 104px;
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html {
+    background: var(--paper);
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    scroll-padding: calc(var(--bar) + 12px) 0 88px;
+  }
+  body {
+    margin: 0;
+    overflow-x: clip;
+    background: var(--paper);
+    color: var(--ink);
+    font: var(--weight) var(--fs-base) / var(--lh-index) var(--font);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: var(--track-ui);
+    font-synthesis: none;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  button, input { font: inherit; letter-spacing: inherit; color: inherit; }
+  button {
+    margin: 0; padding: 0; border: 0; border-radius: var(--radius);
+    background: none; text-align: left; cursor: pointer;
+    -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+    transition: transform var(--press) var(--out);
+  }
+  button:active { transform: scale(.97); }
+  :focus { outline: none; }
+  button:focus-visible {
+    outline: var(--ring) solid var(--ink);
+    outline-offset: 2px;
+    box-shadow: 7px 7px 0 var(--cyan);   /* the ring leaves a trace too */
+  }
+  .sr {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0;
+  }
+  [hidden] { display: none !important; }
+
+  /* ── The first line: mark, a word you can type over, three marks and a time ── */
+  .bar { position: sticky; top: 0; z-index: 5; background: var(--paper); }
+  .bar-in, main { max-width: var(--measure); margin-inline: auto; padding-inline: var(--pad); }
+  .bar-in {
+    height: var(--bar);
+    display: grid; grid-template-columns: var(--rank) minmax(0, 1fr) auto; align-items: center;
+  }
+  .mark { width: 22px; height: 22px; display: block; overflow: visible; }
+  .mark .b { fill: var(--cyan); }
+  .mark .a { fill: var(--ink); }
+
+  .find {
+    position: relative; display: block; height: var(--bar); margin-right: 16px;
+    font-size: var(--fs-word); letter-spacing: var(--track-display); cursor: text;
+  }
+  .find input {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    margin: 0; padding: 0; border: 0; border-radius: var(--radius); background: none;
+    font-size: inherit; letter-spacing: inherit; line-height: 1.1;
+    caret-color: var(--ink); appearance: none;
+  }
+  .find input::placeholder { color: var(--ink); opacity: 1; transition: color var(--fade) var(--out); }
+  .find input:focus::placeholder { color: var(--dim); }
+  .find.on { font-size: var(--fs-query); }
+  .find::after {
+    content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--ring);
+    background: var(--ink); transform: scaleX(0); transform-origin: 0 50%;
+    transition: transform var(--fade) var(--out);
+  }
+  .find:focus-within::after { transform: none; }
+  .ghost {
+    position: absolute; inset: 0; display: flex; align-items: center;
+    pointer-events: none; white-space: pre; color: transparent; user-select: none;
+  }
+  .ghost i { width: 3px; height: 1.08em; margin-left: .16em; background: var(--cyan); }
+  .find:focus-within .ghost, .find.on .ghost { visibility: hidden; }
+
+  .tools { display: flex; align-items: center; margin-right: -12px; }
+  .tools time { font-size: var(--fs-note); color: var(--ink-2); letter-spacing: 0; margin-right: 12px; }
+  .ico { width: var(--tap); height: var(--tap); display: grid; place-items: center; flex: none; }
+  .ico svg { width: 20px; height: 20px; display: block; overflow: visible; }
+  .line { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: butt; stroke-linejoin: miter; }
+  #go .x, .on-query #go .m { display: none; }
+  .on-query #go .x { display: block; }
+
+  .star { overflow: visible; }
+  .star .b { fill: var(--cyan); opacity: 0; }
+  .star .a { fill: none; stroke: currentColor; stroke-width: 1.75; }
+  [aria-pressed="true"] .star .b { opacity: 1; }
+  [aria-pressed="true"] .star .a { fill: currentColor; }
+
+  @media (max-width: 639px) {
+    .find { margin-right: 6px; }
+    .tools time { margin-right: 4px; }
+    .on-query .tools time, .on-query #theme, .on-query #only { display: none; }
+  }
+
+  /* ── The index ── */
+  main { padding-bottom: var(--foot); overflow-anchor: none; }
+  .tier { list-style: none; margin: 0; padding: 0; display: grid; column-gap: var(--gutter); align-items: baseline; grid-auto-flow: row dense; grid-template-columns: minmax(0, 1fr); }
+  .tier:empty { display: none; }
+  .tier:not(:empty) ~ .tier { margin-top: var(--tier); }
+  [data-bp="sm"] .t2, [data-bp="m"] .t2, [data-bp="m"] .t3, [data-bp="l"] .t2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  [data-bp="l"] .t3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+  .row {
+    --c: var(--ink); --c2: var(--ink-2);
+    position: relative; min-width: 0;
+    display: grid; grid-template-columns: var(--rank) minmax(0, 1fr); align-items: baseline;
+  }
+  .nm, .pr, .ch, .rk { transition: color var(--fade) var(--out); }
+
+  .rk {
+    position: relative; height: var(--tap); width: var(--tap); line-height: var(--tap);
+    margin-left: calc(var(--rank) - var(--tap)); padding-left: calc(var(--tap) - var(--rank));
+    font-size: var(--fs-rank); letter-spacing: 0; color: var(--c2);
+    transition: color var(--fade) var(--out), transform var(--press) var(--out);
+  }
+  .rk .star { position: absolute; left: calc(var(--tap) - var(--rank)); top: 50%; width: 16px; height: 16px; margin-top: -8px; opacity: 0; color: var(--c); }
+  .rk[aria-pressed="true"] .star, .row.open .rk .star, .rk:focus-visible .star { opacity: 1; }
+  .rk[aria-pressed="true"] .n, .row.open .rk .n, .rk:focus-visible .n { opacity: 0; }
+
+  .mn {
+    display: flex; align-items: baseline; width: 100%; min-width: 0; min-height: var(--tap);
+    font-size: calc(var(--fs) * 1px); letter-spacing: normal; transform-origin: 0 50%;
+  }
+  .nm { min-width: 0; color: var(--c); letter-spacing: calc(var(--tr) * 1em); margin-left: calc(var(--lsb, 0) * -1em); }
+  .nw { white-space: nowrap; }
+  .pr { flex: none; margin-left: auto; white-space: nowrap; color: var(--c); letter-spacing: calc(var(--tr) * 1em); }
+  .ch { flex: none; white-space: nowrap; font-size: var(--fs-note); letter-spacing: 0; color: var(--c2); }
+  .up .ch { color: var(--c); }
+
+  /* the full stop */
+  .dot {
+    position: relative; isolation: isolate; display: inline-block;
+    width: max(var(--disc), var(--disc-min)); height: max(var(--disc), var(--disc-min));
+    margin-left: max(.1em, 3px);
+  }
+  .dot::before, .dot::after { content: ''; position: absolute; inset: 0; border-radius: 50%; }
+  .dot::before { background: var(--cyan); transform: translate(calc(var(--x, 0) * 1%), calc(var(--y, 0) * 1%)); }
+  .dot::after { background: currentColor; }
+  .pre .dot::before { transform: none; }
+  .settle .dot::before { transition: transform var(--settle) var(--out) calc(var(--i, 0) * 9ms); }
+
+  /* display lines */
+  .line-m .mn, .pair .mn, .stack .mn { line-height: var(--lh-display); padding-block: .08em; }
+  .t2 .line-m:not(.open) .mn { padding-block: .13em; }
+  .line-m .ch { margin-left: calc(14px + .3em); }
+  .line-m .pr { padding-left: 20px; }
+  .line-m .pr, .pair .pr, .stack .pr { margin-right: calc((var(--tr) * -1 - var(--rsb, 0)) * 1em); }
+  .line-m .cur, .pair .cur, .stack .cur { font-size: .42em; position: relative; top: -.98em; margin-right: .09em; }
+  .pair .mn, .stack .mn { flex-wrap: wrap; }
+  .pair .ch { order: 3; flex: 0 0 100%; text-align: right; line-height: 1.3; margin-top: 3px; }
+  .stack .nm { flex: 0 0 100%; }
+  .stack .pr { margin-left: 0; order: 2; }
+  .stack .ch { order: 3; margin-left: auto; }
+
+  /* index lines */
+  .idx .mn { line-height: var(--lh-index); padding-block: 12px; }
+  .idx .nm { flex: 1 1 0; text-wrap: pretty; }
+  .idx .ch { width: var(--col-change); margin-left: 10px; text-align: right; }
+  .idx .pr { min-width: var(--col-price); margin-left: 12px; text-align: right; }
+  .idx .cur { color: var(--c2); }
+
+  /* one coin open: it takes the measure, everything else goes gray */
+  .row.open { grid-column: 1 / -1; z-index: 1; padding-block: 12px 44px; }
+  .t1 .row.open { padding-top: 0; }
+  .has-open .row:not(.open) { --c: var(--dim); --c2: var(--dim); }
+  @media (hover: hover) and (pointer: fine) {
+    .lists:has(.mn:hover) .row:not(:hover):not(.open) { --c: var(--dim); --c2: var(--dim); }
+    .lists .row.row:hover { --c: var(--ink); --c2: var(--ink-2); }
+    .rk:hover .star { opacity: 1; }
+    .rk:hover .n { opacity: 0; }
+    .find:hover .ghost i { background: var(--ink); }
+  }
+
+  .more { grid-column: 2; min-width: 0; padding-top: 28px; animation: fade 240ms var(--out) 60ms both; }
+  .figs { margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 16px; }
+  .figs div { min-width: 0; display: flex; flex-direction: column; justify-content: flex-end; }
+  .figs dt { font-size: var(--fs-note); letter-spacing: 0; color: var(--ink-2); line-height: 1.3; overflow-wrap: anywhere; }
+  .figs dd { margin: 4px 0 0; font-size: var(--fs-figure); line-height: 1; letter-spacing: var(--track-display); white-space: nowrap; }
+  .trace { position: relative; height: var(--trace-h); margin-top: 32px; }
+  .trace svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+  .trace path { fill: none; stroke: var(--ink); stroke-width: var(--hair); stroke-linejoin: round; stroke-dasharray: 1; animation: draw var(--draw) var(--out) 80ms both; }
+  .trace .from { fill: var(--cyan); }
+  .trace .to { fill: var(--ink); animation: fade 240ms var(--out) 420ms both; }
+  .ends { display: flex; justify-content: space-between; margin-top: 14px; font-size: var(--fs-note); letter-spacing: 0; color: var(--ink-2); }
+  .ends b { font-weight: inherit; color: var(--ink); }
+
+  .none { margin: 0; padding-left: var(--rank); font-size: calc(var(--fs, 72) * 1px); line-height: var(--lh-display); letter-spacing: var(--track-display); white-space: nowrap; animation: fade 240ms var(--out) both; }
+
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+
+  @media (prefers-reduced-motion: reduce) {
+    button, .find::after, .settle .dot::before { transition: none; }
+    button:active { transform: none; opacity: .6; }
+    .trace path { animation: fade 240ms both; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <symbol id="s" viewBox="0 0 24 24" overflow="visible"><path d="M12 2.6l2.9 6.05 6.6.85-4.85 4.6 1.25 6.55L12 17.45 6.1 20.65l1.25-6.55L2.5 9.5l6.6-.85z"/></symbol>
+</svg>
+
+<header class="bar">
+  <div class="bar-in">
+    <svg class="mark" viewBox="0 0 11 11" aria-hidden="true"><circle class="b" cx="6.5" cy="6.5" r="4.5"/><circle class="a" cx="4.5" cy="4.5" r="4.5"/></svg>
+    <h1 class="sr">Cointrace</h1>
+    <label class="find" id="find">
+      <span class="ghost" aria-hidden="true">Cointrace<i></i></span>
+      <input id="q" type="text" inputmode="search" enterkeyhint="search" placeholder="Cointrace" aria-label="Search coins"
+             aria-keyshortcuts="/" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    </label>
+    <div class="tools">
+      <time id="time"></time>
+      <button class="ico" id="go" type="button" aria-label="Search">
+        <svg class="m" viewBox="0 0 20 20" aria-hidden="true"><path class="line" d="M13.6 13.6L18.5 18.5"/><circle class="line" cx="8.5" cy="8.5" r="6.5"/></svg>
+        <svg class="x" viewBox="0 0 20 20" aria-hidden="true"><path class="line" d="M3 3l14 14M17 3L3 17"/></svg>
+      </button>
+      <button class="ico" id="only" type="button" aria-pressed="false" aria-label="Starred only">
+        <svg class="star" viewBox="0 0 24 24" aria-hidden="true"><use class="b" href="#s" x="3.5" y="3.5" width="24" height="24"/><use class="a" href="#s" width="24" height="24"/></svg>
+      </button>
+      <button class="ico" id="theme" type="button" aria-label="Dark theme" aria-pressed="false">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><circle class="line" cx="10" cy="10" r="8"/><path d="M10 2a8 8 0 010 16z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main id="main">
+  <div class="lists pre" id="lists">
+    <ol class="tier t1"></ol>
+    <ol class="tier t2"></ol>
+    <ol class="tier t3"></ol>
+  </div>
+  <p class="none" id="none" hidden><span></span><i class="dot" style="--x:22;--y:230"></i></p>
+  <p class="sr" id="say" role="status"></p>
+</main>
+
+<script>
+(() => {
+  'use strict';
+
+  /* ── Pure: formats ── */
+  const MINUS = '\u2212';
+  const fmtPrice = (p) => {
+    if (!Number.isFinite(p)) return '0.00';
+    if (p >= 1000) return Math.round(p).toLocaleString('en-US');
+    if (p >= 1) return p.toFixed(2);
+    if (p >= 0.01) return p.toFixed(4);
+    if (p <= 0) return '0.00';
+    return p.toFixed(2 - Math.floor(Math.log10(p)));
+  };
+  const fmtBig = (n) => {
+    if (!Number.isFinite(n)) return '0';
+    for (const [v, u] of [[1e12, 'T'], [1e9, 'B'], [1e6, 'M'], [1e3, 'K']]) {
+      if (n >= v) { const x = n / v; return x.toFixed(x >= 99.95 ? 0 : x >= 9.995 ? 1 : 2) + u; }
+    }
+    return String(Math.round(n));
+  };
+  const round2 = (c) => Math.round((c || 0) * 100) / 100;
+  const fmtChange = (c) => { const r = round2(c); return (r > 0 ? '+' : r < 0 ? MINUS : '') + Math.abs(r).toFixed(2) + '%'; };
+  // Throw of the cyan disc, in % of its own diameter. Square root, so 0.3% shows and 14% stays on its line.
+  const throwOf = (c) => {
+    const r = round2(c);
+    const y = -Math.sign(r) * Math.min(1, Math.sqrt(Math.abs(r) / 15)) * 240;
+    return { x: Math.min(22, Math.abs(y)), y };
+  };
+
+  /* ── Pure: the scale. Widths are in em at zero tracking. ── */
+  const TRACK = -0.045, TRACK_FLOOR = -0.01;
+  const track = (s) => TRACK_FLOOR + (TRACK - TRACK_FLOOR) * Math.min(1, Math.max(0, (s - 17) / 23));
+  const DISC = (s) => Math.max(.1 * s, 3) + 1.22 * Math.max(.15 * s, 7);
+  const wide = (em, n, s) => s * (em + n * track(s));
+  const need = (c, s, mode, d) => {
+    const name = wide(c.nw, c.nc, s) + DISC(s);
+    const price = wide(c.pw, c.pc, s) + .25 * s;
+    if (mode === 'line-m') return name + 14 + .3 * 14 + 60 + 20 + price;
+    if (mode === 'pair') return name + 12 + price;
+    if (mode === 'stack') return Math.max(name, price + 12 + 58);
+    return wide(c.ww, c.wc, s) + DISC(s) + 10 + d.change + 12 + Math.max(d.price, wide(c.pw + .576, c.pc + 1, s)); // idx
+  };
+  const fit = (c, avail, mode, d) => {
+    let lo = 8, hi = 640;
+    for (let k = 0; k < 24; k++) { const m = (lo + hi) / 2; if (need(c, m, mode, d) <= avail) lo = m; else hi = m; }
+    return lo;
+  };
+  // set: coins in cap order. Returns one {tier, mode, size} per coin, plus the lead size S.
+  const solve = (set, d, cap) => {
+    const top = Math.max(...set.map((c) => c.market_cap || 0), 1);
+    const phone = d.bp === 's';
+    const cell = (n) => (d.width - d.gutter * (n - 1)) / n - d.rank;
+    const long = phone ? 30 : 44;                     // below this a very long name wraps instead of shrinking the page
+    const out = set.map((c) => {
+      const r = Math.sqrt((c.market_cap || 0) / top);
+      const tier = r >= .35 ? 1 : !phone && r >= .18 ? 2 : 3;
+      const mode = tier === 1 ? (phone ? (r >= .6 ? 'stack' : 'pair') : 'line-m') : tier === 2 ? 'line-m' : 'idx';
+      return { r, tier, mode };
+    });
+    let S = cap;
+    out.forEach((o, i) => {
+      if (o.tier === 1) S = Math.min(S, Math.max(fit(set[i], cell(1), o.mode, d), long) / o.r);
+      if (o.tier === 2) S = Math.min(S, Math.max(fit(set[i], cell(2), o.mode, d), 36) / o.r);
+    });
+    out.forEach((o, i) => {
+      o.size = Math.max(d.floor, o.r * S);
+      if (o.size < 28 && o.mode !== 'stack') o.mode = 'idx';   // too small for a raised $: set it as an index line
+      if (o.mode === 'idx') {
+        const n = o.tier < 3 ? o.tier : d.bp === 'l' ? 3 : d.bp === 'm' ? 2 : 1;
+        o.size = Math.max(d.floor, Math.min(o.size, fit(set[i], cell(n), 'idx', d)));
+      }
+      o.size = Math.round(o.size * 10) / 10;
+    });
+    return { S, out };
+  };
+
+  /* ── State ── */
+  const $ = (id) => document.getElementById(id);
+  const root = document.documentElement;
+  const main = $('main'), lists = $('lists'), q = $('q'), find = $('find'), none = $('none');
+  const tiers = [...lists.children];
+  const FAVS = 'cointrace-lab-favs', THEME = 'cointrace-lab-index-theme';
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const readFavs = () => {
+    try { const v = JSON.parse(localStorage.getItem(FAVS) || '[]'); return new Set(Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []); }
+    catch { return new Set(); }
+  };
+  const save = (k, v) => { try { localStorage.setItem(k, v); } catch {} };
+  let coins = [], favs = readFavs(), only = false, open = null, lead = 0, ready = false;
+
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  const svg = (tag, attrs) => { const n = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in attrs) n.setAttribute(k, attrs[k]); return n; };
+
+  /* ── One row, built once and kept ── */
+  const build = (c, i) => {
+    const li = el('li', 'row');
+    c.li = li;
+    const t = throwOf(c.price_change_percentage_24h);
+
+    const rk = c.rk = el('button', 'rk');
+    rk.type = 'button';
+    rk.setAttribute('aria-label', 'Star ' + c.name + ', rank ' + c.market_cap_rank);
+    const star = svg('svg', { class: 'star', viewBox: '0 0 24 24', 'aria-hidden': 'true' });
+    star.append(svg('use', { class: 'b', href: '#s', x: 4, y: 4, width: 24, height: 24 }), svg('use', { class: 'a', href: '#s', width: 24, height: 24 }));
+    rk.append(el('span', 'n', c.market_cap_rank), star);
+    rk.addEventListener('click', () => star_(c));
+
+    const mn = c.mn = el('button', 'mn');
+    mn.type = 'button';
+    mn.setAttribute('aria-expanded', 'false');
+    const nm = el('span', 'nm');
+    const words = c.name.split(' '), last = words.pop();
+    if (words.length) nm.append(words.join(' ') + ' ');
+    const nw = el('span', 'nw', last), dot = el('i', 'dot');
+    dot.style.setProperty('--x', t.x.toFixed(1));
+    dot.style.setProperty('--y', t.y.toFixed(1));
+    dot.style.setProperty('--i', Math.min(i, 40));
+    nw.append(dot); nm.append(nw);
+    const pr = el('span', 'pr');
+    pr.append(el('span', 'cur', '$'), c.price);
+    mn.append(nm, ' ', el('span', 'ch', fmtChange(c.price_change_percentage_24h)), ' ', pr);
+    mn.addEventListener('click', () => toggle(c));
+    li.append(rk, mn);
+  };
+
+  /* ── Measure every name and price once per font, off the page ── */
+  const measure = () => {
+    const box = el('div');
+    box.setAttribute('aria-hidden', 'true');
+    box.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;overflow:hidden;visibility:hidden;white-space:nowrap;letter-spacing:0;font-size:100px';
+    const jobs = [];
+    const add = (text, done) => { const s = el('span', '', text); s.style.cssText = 'position:absolute;left:0;top:0'; box.append(s); jobs.push([s, done]); };
+    for (const c of coins) {
+      c.nc = c.name.length; c.pc = c.price.length; c.ww = 0; c.wc = 0;
+      add(c.name, (w) => { c.nw = w; });
+      add(c.price, (w) => { c.pw = w; });
+      for (const word of c.name.split(' ')) add(word, (w) => { if (w > c.ww) { c.ww = w; c.wc = word.length; } });
+    }
+    document.body.append(box);
+    const widths = jobs.map(([s]) => s.getBoundingClientRect().width / 100);
+    box.remove();
+    jobs.forEach(([, done], k) => done(widths[k]));
+
+    // Side bearings, so ink (not the letter's box) sits on the column edge.
+    const ctx = document.createElement('canvas').getContext('2d');
+    if (!ctx) return;
+    ctx.font = getComputedStyle(document.body).fontWeight + ' 100px ' + getComputedStyle(document.body).fontFamily;
+    for (const c of coins) {
+      const a = ctx.measureText([...c.name][0]), z = ctx.measureText(c.price.slice(-1));
+      c.li.style.setProperty('--lsb', (-a.actualBoundingBoxLeft / 100).toFixed(4));
+      c.li.style.setProperty('--rsb', ((z.width - z.actualBoundingBoxRight) / 100).toFixed(4));
+    }
+  };
+
+  const dims = () => {
+    const w = innerWidth, cs = getComputedStyle(root), ms = getComputedStyle(main);
+    const px = (k) => parseFloat(cs.getPropertyValue(k)) || 0;
+    return {
+      bp: w < 640 ? 's' : w < 840 ? 'sm' : w < 1280 ? 'm' : 'l',
+      width: main.clientWidth - parseFloat(ms.paddingLeft) - parseFloat(ms.paddingRight),
+      rank: px('--rank'), gutter: px('--gutter'), floor: px('--fs-base'), change: px('--col-change'), price: px('--col-price'),
+    };
+  };
+
+  const chosen = () => {
+    const s = q.value.trim().toLowerCase();
+    return coins.filter((c) => (!only || favs.has(c.id)) && (!s || c.name.toLowerCase().includes(s) || c.symbol.toLowerCase().includes(s)));
+  };
+
+  /* ── Set the page ── */
+  const layout = () => {
+    if (!ready) return;
+    const d = dims();
+    if (d.width <= 0) return;
+    main.dataset.bp = d.bp;
+    const full = d.width - d.rank;
+    lead = coins.length ? fit(coins[0], full, d.bp === 's' ? 'stack' : 'line-m', d) : 72;
+    const set = chosen();
+    if (open && !set.includes(open)) shut();
+
+    const groups = [[], [], []];
+    if (set.length) {
+      const { out } = solve(set, d, lead);
+      set.forEach((c, i) => {
+        let { tier, mode, size } = out[i];
+        const isOpen = c === open;
+        if (isOpen) {                         // an open coin is set at display size, never above the lead
+          const m = d.bp === 's' ? 'stack' : 'line-m';
+          const big = Math.max(Math.min(fit(c, full, m, d), lead * .62), d.bp === 's' ? 30 : 44);
+          if (big > size) { mode = m; size = big; }
+        }
+        c.size = size;
+        c.li.className = 'row ' + mode + (isOpen ? ' open' : '') + (round2(c.price_change_percentage_24h) > 0 ? ' up' : '');
+        c.li.style.setProperty('--fs', size.toFixed(1));
+        c.li.style.setProperty('--tr', track(size).toFixed(4));
+        c.rk.setAttribute('aria-pressed', favs.has(c.id));
+        c.mn.setAttribute('aria-expanded', isOpen);
+        groups[tier - 1].push(c.li);
+      });
+    }
+    groups.forEach((g, k) => {
+      const now = tiers[k].children;
+      if (g.length !== now.length || g.some((n, i) => n !== now[i])) tiers[k].replaceChildren(...g);
+    });
+    lists.classList.toggle('has-open', !!open);
+    none.hidden = set.length > 0;
+    if (!set.length) {
+      none.firstChild.textContent = q.value.trim() ? 'No trace' : 'No stars';
+      none.style.setProperty('--fs', Math.min(lead, full / 4.9).toFixed(1));
+    }
+    if (open) drawTrace(open);
+  };
+
+  /* ── Open: three figures and the one line in the product ── */
+  const shut = () => {
+    if (!open) return;
+    open.more?.remove(); open.more = null;
+    open.mn.removeAttribute('aria-controls');
+    open.mn.setAttribute('aria-expanded', 'false');
+    open = null;
+  };
+  const detail = (c) => {
+    const more = c.more = el('div', 'more');
+    more.id = 'more-' + c.market_cap_rank;
+    c.mn.setAttribute('aria-controls', more.id);
+    const dl = el('dl', 'figs');
+    for (const [k, v] of [['Cap', '$' + fmtBig(c.market_cap)], ['Volume', '$' + fmtBig(c.total_volume)], ['Supply ' + c.symbol.toUpperCase(), fmtBig(c.circulating_supply)]]) {
+      const g = el('div'); g.append(el('dt', '', k), el('dd', '', v)); dl.append(g);
+    }
+    more.append(dl);
+    const s = (c.spark || []).filter(Number.isFinite);
+    if (s.length > 1) {
+      const pct = fmtChange((s[s.length - 1] / s[0] - 1) * 100);
+      const box = el('div', 'trace'), ends = el('div', 'ends');
+      const pic = svg('svg', { role: 'img', 'aria-label': '7 days, ' + pct });
+      pic.append(svg('path', { pathLength: 1 }), svg('circle', { class: 'from' }), svg('circle', { class: 'to' }));
+      box.append(pic);
+      ends.append(el('span', '', '7d'), el('b', '', pct));
+      more.append(box, ends);
+    }
+    c.li.append(more);
+  };
+  const drawTrace = (c) => {
+    const pic = c.more?.querySelector('.trace svg');
+    if (!pic) return;
+    const w = pic.parentNode.clientWidth, h = pic.parentNode.clientHeight, r = parseFloat(getComputedStyle(root).getPropertyValue('--end')) / 2;
+    const s = c.spark.filter(Number.isFinite), lo = Math.min(...s), hi = Math.max(...s);
+    // A stablecoin's noise is not a mountain range: a week inside 0.5% is drawn against a 0.5% span.
+    const span = Math.max(hi - lo, ((hi + lo) / 2) * .005) || 1, mid = (hi + lo) / 2;
+    const pt = s.map((v, i) => [r + (i / (s.length - 1)) * (w - 2 * r), h / 2 - ((v - mid) / span) * (h - 2 * r)]);
+    pic.setAttribute('viewBox', `0 0 ${w} ${h}`);
+    const [path, from, to] = pic.children;
+    path.setAttribute('d', 'M' + pt.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L'));
+    [[from, pt[0]], [to, pt[pt.length - 1]]].forEach(([n, p]) => { n.setAttribute('cx', p[0]); n.setAttribute('cy', p[1]); n.setAttribute('r', r); });
+  };
+
+  /* ── Travel: lines slide to their new place; the opened name grows out of its own small line ── */
+  const travel = (fn, c) => {
+    const before = new Map();
+    for (const x of coins) if (x.li.isConnected) before.set(x, [x.li.getBoundingClientRect(), x.size]);
+    fn();
+    const vh = innerHeight, bar = $('q').closest('.bar').offsetHeight;
+    if (c && c.li.isConnected && before.has(c)) {   // keep the pressed coin under the finger, and its detail on screen
+      const r = c.li.getBoundingClientRect();
+      const want = Math.max(bar + 4, Math.min(before.get(c)[0].top, vh - 72 - r.height));
+      scrollBy({ top: r.top - want, behavior: 'instant' });
+    }
+    if (reduced.matches || !root.animate) return;
+    const move = { duration: 280, easing: 'cubic-bezier(.77,0,.175,1)' };
+    for (const x of coins) {
+      if (!x.li.isConnected || !before.has(x)) continue;
+      const [a, size] = before.get(x), b = x.li.getBoundingClientRect();
+      if ((a.bottom < 0 || a.top > vh) && (b.bottom < 0 || b.top > vh)) continue;
+      const dx = a.left - b.left, dy = a.top - b.top;
+      if (Math.abs(dx) > .5 || Math.abs(dy) > .5) x.li.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], move);
+      if (x === c && size !== x.size) {
+        const k = { transformOrigin: '0 0' };
+        x.mn.animate([{ ...k, transform: `scale(${size / x.size})` }, { ...k, transform: 'none' }], x === open ? move : { ...move, duration: 220 });
+      }
+    }
+  };
+  const toggle = (c) => travel(() => {
+    const again = open === c;
+    shut();
+    if (!again) { open = c; detail(c); }
+    layout();
+  }, c);
+
+  /* ── Stars ── */
+  const star_ = (c) => {
+    if (favs.has(c.id)) favs.delete(c.id); else favs.add(c.id);
+    save(FAVS, JSON.stringify([...favs]));
+    if (!only) { c.rk.setAttribute('aria-pressed', favs.has(c.id)); return; }
+    const at = chosen(), next = at.find((x) => x.market_cap_rank > c.market_cap_rank) || at[at.length - 1];
+    travel(layout);
+    (next ? next.rk : $('only')).focus({ preventScroll: true });
+    say();
+  };
+  const say = () => { $('say').textContent = String(chosen().length); };
+
+  $('only').addEventListener('click', () => {
+    only = !only;
+    $('only').setAttribute('aria-pressed', only);
+    shut(); layout(); scrollTo(0, 0); say();
+  });
+
+  /* ── The word ── */
+  const typed = () => {
+    const on = q.value !== '';
+    find.classList.toggle('on', on);
+    document.body.classList.toggle('on-query', on);
+    $('go').setAttribute('aria-label', on ? 'Clear' : 'Search');
+    shut(); layout(); scrollTo(0, 0); say();
+  };
+  q.addEventListener('input', typed);
+  q.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.isComposing) q.blur(); });
+  $('go').addEventListener('click', () => { if (q.value) { q.value = ''; typed(); } q.focus(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || e.isComposing) return;
+    if (e.key === '/' && e.target !== q) { e.preventDefault(); q.focus(); q.select(); }
+    else if (e.key === 'Escape') {
+      if (q.value) { e.preventDefault(); q.value = ''; typed(); }
+      else if (e.target === q) q.blur();
+      else if (open) { const c = open; e.preventDefault(); toggle(c); c.mn.focus({ preventScroll: true }); }
+    }
+  });
+
+  /* ── Theme ── */
+  const paint = () => {
+    const dark = root.dataset.theme === 'dark';
+    $('theme').setAttribute('aria-pressed', dark);
+    document.querySelector('meta[name="theme-color"]').content = getComputedStyle(root).getPropertyValue('--paper').trim();
+  };
+  $('theme').addEventListener('click', () => {
+    root.dataset.theme = root.dataset.theme === 'dark' ? 'light' : 'dark';
+    save(THEME, root.dataset.theme); paint();
+  });
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
+    let set = null; try { set = localStorage.getItem(THEME); } catch {}
+    if (!set) { root.dataset.theme = e.matches ? 'dark' : 'light'; paint(); }
+  });
+  paint();
+  addEventListener('storage', (e) => { if (e.key === FAVS) { favs = readFavs(); layout(); } });
+
+  /* ── Go ── */
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  const face = document.fonts?.load ? document.fonts.load('500 100px Switzer').catch(() => {}) : null;
+  Promise.all([
+    fetch('../assets/coins.json').then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    Promise.race([face, wait(1200)]),
+  ]).then(([data]) => {
+    coins = Array.isArray(data) ? data : [];
+    coins.forEach((c, i) => { c.price = fmtPrice(c.current_price); build(c, i); });
+    ready = true;
+    if (!coins.length) { q.value = ''; lists.classList.remove('pre'); layout(); none.firstChild.textContent = 'No trace'; return; }
+    const newest = new Date(Math.max(...coins.map((c) => Date.parse(c.last_updated) || 0)));
+    const time = $('time');
+    time.dateTime = newest.toISOString();
+    time.textContent = String(newest.getHours()).padStart(2, '0') + ':' + String(newest.getMinutes()).padStart(2, '0');
+    measure(); layout();
+
+    // The one kinetic moment: every coin starts whole, then leaves its trace.
+    if (reduced.matches) lists.classList.remove('pre');
+    else setTimeout(() => {
+      lists.classList.add('settle'); lists.classList.remove('pre');
+      setTimeout(() => lists.classList.remove('settle'), 1150);
+    }, 90);
+
+    // If the face lands late, measure again.
+    face?.then(() => { measure(); layout(); });
+    let w = innerWidth;
+    addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; layout(); } });
+  });
+})();
+</script>
+</body>
+</html>

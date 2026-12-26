@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Design Lab</title>
+    <link rel="icon" href="data:," />
+    <style>
+      /* Neutral dark chrome, so the variants carry all the color. The design fills the window; the only
+         chrome is a floating pill (bottom center) and its menu. */
+      :root {
+        --motion-out: cubic-bezier(0.23, 1, 0.32, 1);
+        --motion-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+        --stage: #0a0a0c;
+        --chrome: rgba(12, 12, 14, 0.84);
+        --solid: rgba(20, 20, 23, 0.97);
+        --ink: #fff;
+        --mut: rgba(255, 255, 255, 0.64);
+        --dim: rgba(255, 255, 255, 0.46);
+        --hi: rgba(255, 255, 255, 0.15);
+        --hover: rgba(255, 255, 255, 0.08);
+        --line: rgba(255, 255, 255, 0.1);
+        --shadow: 0 0 0 1px rgba(255, 255, 255, 0.08) inset, 0 8px 24px rgba(0, 0, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.14);
+        --item-h: 28px;
+        --seg-narrow: 28px;
+      }
+      @media (pointer: coarse) { :root { --item-h: 44px; --seg-narrow: 44px; } }
+      * { box-sizing: border-box; margin: 0; }
+      html, body { height: 100%; }
+      body {
+        background: var(--stage); color: var(--ink); overflow: hidden;
+        font: 13px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+        -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+      }
+      button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+      button:focus-visible { outline: 2px solid rgba(255, 255, 255, 0.55); outline-offset: 2px; }
+      .ic { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.75;
+            stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+      /* ── The stage: every variant preloaded in its own iframe, stacked, so a flip is a visibility swap ── */
+      #stage { position: absolute; inset: 0; overflow: auto; display: flex; }
+      #stage.fixed { padding: 0 24px; }
+      #frames { position: relative; width: 100%; flex: none; }
+      /* auto margins center a fixed width yet collapse to 0 when it overflows (no cut-off left edge) */
+      #stage.fixed #frames { width: var(--frame-w); margin: 0 auto; box-shadow: 0 0 0 1px #26262c; }
+      #frames iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; visibility: hidden; }
+      #frames iframe.on { visibility: visible; }
+      #empty { position: absolute; inset: 0; display: none; place-items: center; text-align: center; color: var(--dim); padding: 24px; }
+      #empty b { display: block; color: var(--mut); font-weight: 600; margin-bottom: 4px; }
+
+      /* ── The pill ── */
+      .dock {
+        position: fixed; z-index: 50; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom));
+        transform: translateX(-50%); width: max-content; max-width: calc(100vw - 24px); user-select: none; -webkit-user-select: none;
+        transition: opacity 200ms var(--motion-out), transform 200ms var(--motion-out);
+      }
+      .dock:not([data-ready]), .dock:not([data-ready]) * { transition: none !important; }
+      .dock[data-hidden] {
+        opacity: 0; transform: translate(-50%, 8px); visibility: hidden; pointer-events: none;
+        transition: opacity 150ms var(--motion-out), transform 150ms var(--motion-out), visibility 0s linear 150ms;
+      }
+      .pill {
+        display: flex; align-items: center; gap: 2px; padding: 4px; border-radius: 999px;
+        background: var(--chrome); color: var(--mut); box-shadow: var(--shadow); white-space: nowrap;
+        -webkit-backdrop-filter: blur(12px) saturate(1.4); backdrop-filter: blur(12px) saturate(1.4);
+      }
+      /* Too many variants for a phone even as numbers: the strip scrolls sideways, the current one kept in view. */
+      .segs { position: relative; display: flex; gap: 2px; min-width: 0; overflow-x: auto; scrollbar-width: none;
+              overscroll-behavior-x: contain; border-radius: 999px; }
+      .segs::-webkit-scrollbar { display: none; }
+      .seg { flex: none; }
+      .hl { position: absolute; top: 0; left: 0; height: 100%; width: 0; border-radius: 999px; pointer-events: none;
+            background: var(--hi); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.06); }
+      /* A clicked flip slides the highlight (on-screen movement: ease-in-out); a keyboard flip jumps. */
+      .hl[data-slide] { transition: transform 250ms var(--motion-in-out), width 250ms var(--motion-in-out); }
+      .seg {
+        position: relative; height: var(--item-h); padding: 0 12px; border-radius: 999px; max-width: 18ch;
+        display: inline-flex; align-items: center; justify-content: center; color: var(--mut);
+        transition: color 150ms ease, transform 160ms var(--motion-out);
+      }
+      .seg .nm { overflow: hidden; text-overflow: ellipsis; }
+      .seg .no { display: none; font-variant-numeric: tabular-nums; }
+      .seg[aria-current] { color: var(--ink); }
+      .seg.missing { opacity: 0.45; }
+      .seg.missing .nm { text-decoration: line-through; }
+      .seg:active { transform: scale(0.97); }
+      @media (hover: hover) and (pointer: fine) { .seg:not([aria-current]):hover { color: rgba(255, 255, 255, 0.88); } }
+      /* When the names don't fit (a phone), the inactive segments drop to their numbers. */
+      .pill.tight .seg:not([aria-current]) { width: var(--seg-narrow); padding: 0; }
+      .pill.tight .seg:not([aria-current]) .nm { display: none; }
+      .pill.tight .seg:not([aria-current]) .no { display: inline; }
+      .sep { width: 1px; height: 16px; margin: 0 3px; background: var(--line); flex: none; }
+      .ib {
+        width: var(--item-h); height: var(--item-h); border-radius: 999px; flex: none; display: grid; place-items: center;
+        color: var(--mut); transition: color 150ms ease, background-color 150ms ease, transform 160ms var(--motion-out);
+      }
+      .ib:active { transform: scale(0.95); }
+      .ib[aria-expanded="true"] { color: var(--ink); background: var(--hi); }
+      @media (hover: hover) and (pointer: fine) { .ib:hover { color: var(--ink); } }
+
+      /* ── The tools menu: grows from its trigger, 200ms in / 150ms out ── */
+      .menu {
+        position: absolute; right: 0; bottom: calc(100% + 8px); width: 248px; max-width: calc(100vw - 24px);
+        padding: 4px; border-radius: 14px; background: var(--solid); color: var(--mut);
+        box-shadow: var(--shadow), 0 16px 32px -8px rgba(0, 0, 0, 0.45); transform-origin: calc(100% - 18px) 100%;
+        -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4);
+        opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(4px) scale(0.96);
+        transition: opacity 150ms var(--motion-out), transform 150ms var(--motion-out), visibility 0s linear 150ms;
+      }
+      .menu[data-open] {
+        opacity: 1; visibility: visible; pointer-events: auto; transform: none;
+        transition: opacity 200ms var(--motion-out), transform 200ms var(--motion-out), visibility 0s;
+      }
+      .menu[data-instant] { transition-duration: 0s !important; }
+      .m-head { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; line-height: 1.3; white-space: normal; }
+      .m-head small { font-size: 11px; color: var(--dim); }
+      .m-head b { color: var(--ink); font-weight: 560; }
+      .m-head span { font-size: 11.5px; }
+      .m-head span:empty { display: none; }
+      .m-sizes { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2px; padding: 3px; margin: 0 4px 4px;
+                 border-radius: 9px; background: rgba(255, 255, 255, 0.05); }
+      .m-sizes button { height: 28px; border-radius: 6px; font-size: 12px; font-variant-numeric: tabular-nums;
+                        transition: transform 160ms var(--motion-out); }
+      .m-sizes button:active { transform: scale(0.97); }
+      .m-sizes button[aria-checked="true"] { background: var(--hi); color: var(--ink); }
+      .mi { display: flex; align-items: center; gap: 10px; width: 100%; height: 32px; padding: 0 10px;
+            border-radius: 8px; color: rgba(255, 255, 255, 0.86); text-align: left; }
+      .mi:hover, .mi:focus-visible { background: var(--hover); outline: none; }
+      .mi .ic { color: var(--mut); }
+      kbd { margin-left: auto; font: 11px/1 ui-monospace, "SF Mono", Menlo, monospace; color: var(--dim);
+            padding: 3px 5px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--line); }
+      .m-sep { height: 1px; margin: 4px 6px; background: var(--line); }
+      .m-foot { padding: 8px 10px 6px; font-size: 11px; line-height: 1.6; color: var(--dim); white-space: normal; }
+      .m-foot kbd { margin: 0; padding: 1px 4px; }
+      @media (pointer: coarse) { .mi { height: 44px; } .m-sizes button { height: 44px; } }
+
+      /* ── The corner button that brings a hidden pill back ── */
+      #restore {
+        position: fixed; right: 16px; bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 50;
+        width: 44px; height: 44px; border-radius: 999px; display: grid; place-items: center;
+        background: var(--chrome); color: var(--mut); box-shadow: var(--shadow);
+        opacity: 0; visibility: hidden; transform: scale(0.9);
+        transition: opacity 150ms var(--motion-out), transform 150ms var(--motion-out), visibility 0s linear 150ms;
+      }
+      #restore[data-open] { opacity: 1; visibility: visible; transform: none;
+        transition: opacity 200ms var(--motion-out), transform 200ms var(--motion-out), visibility 0s; }
+      @media (prefers-reduced-motion: reduce) {
+        .menu, .dock[data-hidden], #restore, dialog { transform: none !important; }
+        .dock[data-hidden] { transform: translateX(-50%) !important; }
+      }
+
+      /* ── The file:// warning ── */
+      #fileWarn {
+        position: fixed; top: 12px; left: 50%; translate: -50% 0; z-index: 60; width: min(560px, calc(100vw - 24px));
+        padding: 12px 14px; border-radius: 12px; background: #3a1d12; color: #ffe7dc; border: 1px solid #7a3a22;
+      }
+      #fileWarn[hidden] { display: none; }
+      #fileWarn code { font: 12px ui-monospace, Menlo, monospace; background: rgba(0, 0, 0, 0.3); padding: 1px 5px; border-radius: 4px; }
+
+      /* ── Compare: 250ms in / 150ms out from scale(0.96) ── */
+      dialog {
+        margin: auto; padding: 0; width: min(760px, calc(100vw - 32px)); max-height: min(84dvh, 720px);
+        background: #17171b; color: #e8e8ec; border: 1px solid #26262c; border-radius: 14px;
+        box-shadow: 0 32px 64px -16px rgba(0, 0, 0, 0.6); opacity: 0; transform: scale(0.96);
+        transition: opacity 150ms var(--motion-out), transform 150ms var(--motion-out);
+      }
+      dialog[data-open] { opacity: 1; transform: none; transition-duration: 250ms; }
+      dialog::backdrop { background: rgba(0, 0, 0, 0); transition: background-color 150ms ease; }
+      dialog[data-open]::backdrop { background: rgba(0, 0, 0, 0.5); }
+      .dhead { position: sticky; top: 0; display: flex; align-items: center; gap: 8px; padding: 10px 10px 10px 16px;
+               background: #17171b; border-bottom: 1px solid #26262c; }
+      .dhead b { flex: 1; font-size: 14px; font-weight: 600; }
+      .dhead b span { color: #9a9aa4; font-size: 12px; margin-left: 8px; font-weight: 400; }
+      .x { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; color: #9a9aa4; }
+      .x:hover { background: var(--hover); color: #fff; }
+      @media (pointer: coarse) { .x { width: 44px; height: 44px; } }
+      .cmp { width: 100%; border-collapse: collapse; }
+      .cmp th { text-align: left; font-weight: 500; font-size: 11.5px; color: #9a9aa4; padding: 10px 12px; border-bottom: 1px solid #26262c; }
+      .cmp td { padding: 12px; border-bottom: 1px solid #202026; vertical-align: top; line-height: 1.45; }
+      .cmp td:first-child, .cmp th:first-child { padding-left: 16px; color: #8a8a94; width: 28px; }
+      .cmp tr[aria-current] td { background: rgba(124, 124, 240, 0.09); }
+      .cmp .pick { font-weight: 600; text-align: left; }
+      .cmp .pick:hover { color: #a9a9f7; }
+      .cmp .none { color: #8a8a94; }
+      .axis { display: inline-block; padding: 3px 8px; border-radius: 999px; font-size: 11.5px; background: #202026; color: #b9b9c4; }
+      @media (min-width: 561px) { .cmp td:nth-child(3) { width: 26%; } }
+      @media (max-width: 560px) {
+        .cmp thead { display: none; }
+        .cmp tr { display: grid; grid-template-columns: 22px 1fr; gap: 6px 8px; padding: 14px 16px; border-bottom: 1px solid #202026; }
+        .cmp td { display: block; padding: 0; border: 0; background: none !important; }
+        .cmp td:nth-child(n + 3) { grid-column: 2; }
+        .cmp td[data-l]::before { content: attr(data-l) " · "; color: #8a8a94; }
+        .cmp tr[aria-current] { background: rgba(124, 124, 240, 0.09); }
+        .dhead b span { display: block; margin: 4px 0 0; }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="fileWarn" role="alert" hidden>
+      <b>Opened as a file.</b> Instant flips and keys inside a variant need the lab served: run
+      <code>node serve.mjs</code> in this folder and open the address it prints.
+    </div>
+
+    <div id="stage"><div id="frames"></div></div>
+    <div id="empty"><div><b id="emptyFile"></b>This variant hasn't been generated yet.<br />It appears here once its agent finishes.</div></div>
+
+    <div class="dock" id="dock">
+      <div class="menu" id="menu" role="menu" aria-label="Lab tools" inert>
+        <div class="m-head" aria-hidden="true"><small id="mLab"></small><b id="mName"></b><span id="mAxis"></span></div>
+        <div class="m-sizes" role="group" aria-label="Width">
+          <button role="menuitemradio" data-w="fit" aria-label="Fit width">Fit</button>
+          <button role="menuitemradio" data-w="1280" aria-label="Desktop, 1280px">1280</button>
+          <button role="menuitemradio" data-w="768" aria-label="Tablet, 768px">768</button>
+          <button role="menuitemradio" data-w="390" aria-label="Phone, 390px">390</button>
+        </div>
+        <button class="mi" role="menuitem" id="compareBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/><path d="M9 21V9"/></svg><span>Compare</span></button>
+        <button class="mi" role="menuitem" id="hideBtn"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/><path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68"/><path d="M6.61 6.61A13.53 13.53 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61"/><line x1="2" x2="22" y1="2" y2="22"/></svg><span>Hide picker</span><kbd>H</kbd></button>
+        <div class="m-sep"></div>
+        <div class="m-foot" id="mFoot"></div>
+      </div>
+      <nav class="pill" id="pill" aria-label="Variants">
+        <div class="segs" id="segs"><span class="hl" id="hl" aria-hidden="true"></span></div>
+        <span class="sep" aria-hidden="true"></span>
+        <button class="ib" id="replay" title="Replay · R" aria-label="Replay this variant (R)"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg></button>
+        <button class="ib" id="more" title="Tools" aria-label="Tools" aria-haspopup="menu" aria-expanded="false" aria-controls="menu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.2" fill="currentColor"/><circle cx="12" cy="12" r="1.2" fill="currentColor"/><circle cx="19" cy="12" r="1.2" fill="currentColor"/></svg></button>
+      </nav>
+    </div>
+    <button id="restore" aria-label="Show the picker (H)" inert><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="8" rx="4"/><circle cx="8" cy="12" r="1" fill="currentColor"/></svg></button>
+
+    <dialog id="cmpDlg" aria-labelledby="cmpTitle">
+      <div class="dhead"><b id="cmpTitle">Compare<span>when each variant wins, and its cost</span></b>
+        <button class="x" data-close aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+      </div>
+      <table class="cmp">
+        <thead><tr><th>#</th><th>Variant</th><th>Axis</th><th>When it wins</th><th>Its cost</th></tr></thead>
+        <tbody id="cmpBody"></tbody>
+      </table>
+    </dialog>
+
+    <script>
+      "use strict";
+      // ═══ EDIT PER PROJECT ═════════════════════════════════════════════════
+      // LAB_NAME: shown in the menu and the tab title.
+      // VARIANTS: one entry per direction, in flip order (at most 6). `file` and `name`; then `axis`,
+      //           `wins` and `cost`, one line each from the agent's report: they fill Compare.
+      const LAB_NAME = "Cointrace";
+      const VARIANTS = [
+        { file: "variants/01-index.html", name: "Index", axis: "Type alone", wins: "You want the boldest, least wordy page that is still a fast price list", cost: "No coin logos; up and down read by sign and disc, never color" },
+        { file: "variants/02-eclipse.html", name: "Eclipse", axis: "A spatial map", wins: "You want the market's mood in one glance, in a screen only Cointrace could own", cost: "Weak for exact prices: small coins show only a symbol until opened" },
+        { file: "variants/03-pocket.html", name: "Pocket", axis: "Physical coins", wins: "You want people to remember it and enjoy touching it", cost: "Lowest density: 7 coins across on desktop, 3 on a phone" },
+        { file: "variants/04-trace.html", name: "Trace", axis: "The line is the page", wins: "You want each coin's week and its last day to read before any number", cost: "Busiest page; about 15 coins fit on a desktop screen" },
+        { file: "variants/05-mosaic.html", name: "Mosaic", axis: "Color as data", wins: "You want all 100 coins on one screen that looks like a poster", cost: "Not in rank order; small coins show only a symbol until opened" },
+      ];
+      // ═════════════════════════════════════════════════════════════════════
+
+      const $ = (s, r = document) => r.querySelector(s);
+      const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+      const N = VARIANTS.length;
+      const mod = (i) => ((i % N) + N) % N;
+      const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/"/g, "&quot;");
+      const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+      const IS_FILE = !/^https?:$/.test(location.protocol); // file:// can't reach into the variants
+      // A name from `name`, else from an older "1 Paper" label, else from the file ("02-one-line" → "One line").
+      const NAMES = VARIANTS.map((v) => {
+        if (v.name) return String(v.name).trim();
+        const m = /^\S+\s+(.+)$/.exec(String(v.label ?? ""));
+        if (m) return m[1];
+        const b = v.file.split("/").pop().replace(/\.html?$/i, "").replace(/^\d+[-_. ]*/, "").replace(/[-_]+/g, " ");
+        return b ? b[0].toUpperCase() + b.slice(1) : v.file;
+      });
+      const field = (i, k) => String(VARIANTS[i][k] || "").trim();
+
+      // One iframe per variant, created on demand; hidden ones keep their DOM, so a flip is instant.
+      const slots = VARIANTS.map(() => ({ el: null, loaded: false, exists: null, paused: false, held: null }));
+      const q = Number(new URLSearchParams(location.search).get("v"));
+      let cur = Number.isInteger(q) && q >= 1 && q <= N ? q - 1 : 0;
+      let menuOpen = false, hidden = false;
+
+      function docOf(i) {
+        const f = slots[i].el;
+        try { return f && f.contentDocument && f.contentWindow.location.href !== "about:blank" ? f.contentDocument : null; } catch { return null; }
+      }
+
+      // ── Pausing hidden variants: their animation frames are held (one per callback, so a loop restarted
+      //    by a visibilitychange never doubles up), running CSS/Web Animations and media paused. ──
+      function pauseFrame(i) {
+        const s = slots[i], doc = docOf(i);
+        // Mid-(re)load the old document is on its way out; onFrameLoad pauses the new one.
+        if (!doc || s.paused || !s.loaded) return;
+        const w = doc.defaultView;
+        const real = w.__labReal || (w.__labReal = { raf: w.requestAnimationFrame, caf: w.cancelAnimationFrame, ids: new Map(), n: 0 });
+        const held = new Map();
+        w.requestAnimationFrame = (cb) => {
+          for (const [id, fn] of held) if (fn === cb) return id;
+          const id = -(++real.n); // negative: never collides with a real handle
+          held.set(id, cb);
+          return id;
+        };
+        w.cancelAnimationFrame = (id) => { if (!held.delete(id)) real.caf.call(w, real.ids.get(id) ?? id); };
+        s.paused = true;
+        s.held = held;
+        s.anims = [];
+        try { for (const a of doc.getAnimations()) if (a.playState === "running") { a.pause(); s.anims.push(a); } } catch {}
+        s.media = [];
+        for (const m of doc.querySelectorAll("video, audio")) if (!m.paused) { m.pause(); s.media.push(m); }
+      }
+      function resumeFrame(i) {
+        const s = slots[i];
+        if (!s.paused) return;
+        s.paused = false;
+        const doc = docOf(i);
+        const w = doc && doc.defaultView, real = w && w.__labReal;
+        if (!real || !s.held) return; // a document that was never paused (replaced mid-load)
+        w.requestAnimationFrame = real.raf;
+        w.cancelAnimationFrame = (id) => real.caf.call(w, real.ids.get(id) ?? id);
+        for (const [id, cb] of s.held) real.ids.set(id, real.raf.call(w, cb));
+        s.held = null;
+        for (const a of s.anims) { try { a.play(); } catch {} }
+        for (const m of s.media) m.play().catch(() => {});
+      }
+
+      // ── Loading ──
+      async function exists(file) {
+        if (IS_FILE) return true; // can't probe over file://; let the iframe try
+        try { return (await fetch(file, { method: "HEAD", cache: "no-store" })).ok; } catch { return false; }
+      }
+      function loadFrame(i) {
+        const s = slots[i];
+        if (!s.el) {
+          const f = document.createElement("iframe");
+          f.title = `Variant ${i + 1}: ${NAMES[i]}`;
+          f.classList.toggle("on", i === cur);
+          f.addEventListener("load", () => onFrameLoad(i, f));
+          $("#frames").appendChild(f);
+          s.el = f;
+        }
+        Object.assign(s, { loaded: false, paused: false, held: null });
+        s.el.src = VARIANTS[i].file + "?t=" + Date.now(); // no stale copies while iterating
+      }
+      function onFrameLoad(i, f) {
+        const s = slots[i];
+        if (f !== s.el || !f.getAttribute("src")) return;
+        const doc = docOf(i);
+        if (!doc && !IS_FILE) return; // still about:blank; the real load follows
+        s.loaded = true;
+        if (doc) {
+          doc.addEventListener("keydown", onKey); // keys work with focus inside the design
+          doc.addEventListener("pointerdown", () => setMenu(false));
+          // A hidden variant never takes focus from the visible one (a delayed auto-open, say).
+          doc.addEventListener("focusin", (e) => { if (i !== cur) e.target.blur?.(); }, true);
+        }
+        if (i === cur) afterShow(); else pauseFrame(i);
+        preloadNext();
+      }
+      // The visible variant first, then its neighbors outward, one at a time.
+      function preloadNext() {
+        if (IS_FILE || !slots[cur].loaded || slots.some((s) => s.el && !s.loaded)) return;
+        for (let d = 1; d < N; d++) {
+          for (const k of [mod(cur + d), mod(cur - d)]) {
+            if (slots[k].exists === true && !slots[k].el) { loadFrame(k); return; }
+          }
+        }
+      }
+
+      // ── Show: a visibility swap, never a reload ──
+      function show(i, how = "click") {
+        const prev = cur;
+        cur = mod(i);
+        try { const u = new URL(location.href); u.searchParams.set("v", String(cur + 1)); history.replaceState(null, "", u); } catch {}
+        const s = slots[cur];
+        for (const x of slots) if (x.el) x.el.classList.toggle("on", x === s);
+        if (prev !== cur) {
+          pauseFrame(prev);
+          // Focus follows the flip, so keys pressed inside one design keep working in the next.
+          const ae = document.activeElement;
+          if (ae && ae.tagName === "IFRAME" && ae !== s.el) { if (s.loaded && docOf(cur)) s.el.contentWindow.focus(); else ae.blur(); }
+        }
+        renderPill(how);
+        if (s.exists === true) {
+          $("#empty").style.display = "none";
+          if (!s.el) loadFrame(cur); else resumeFrame(cur);
+        } else {
+          // Unknown yet, or missing last time: check again; the file may have landed.
+          showEmpty(s.exists === false);
+          const t = cur;
+          exists(VARIANTS[t].file).then((ok) => {
+            slots[t].exists = ok;
+            markMissing(t);
+            if (cur === t) ok ? show(t, "init") : showEmpty(true);
+          });
+        }
+        afterShow();
+        preloadNext();
+      }
+      function showEmpty(on) {
+        $("#empty").style.display = on ? "grid" : "none";
+        $("#emptyFile").textContent = VARIANTS[cur].file.split("/").pop();
+      }
+      function markMissing(i) { $$(".seg", $("#segs"))[i]?.classList.toggle("missing", slots[i].exists === false); }
+      function afterShow() {
+        $("#mLab").textContent = LAB_NAME;
+        $("#mName").textContent = `${cur + 1} · ${NAMES[cur]}`;
+        $("#mAxis").textContent = field(cur, "axis") ? "Axis: " + field(cur, "axis") : "";
+        document.title = `${cur + 1} · ${NAMES[cur]} · ${LAB_NAME}`;
+      }
+      // R replays: reload the visible variant, so its one-shot motion plays again.
+      function replay() {
+        if (slots[cur].exists !== true) show(cur, "init");
+        else loadFrame(cur);
+      }
+
+      // ── The pill ──
+      const pill = $("#pill"), segs = $("#segs"), hl = $("#hl"), dock = $("#dock"), menu = $("#menu"), more = $("#more");
+      VARIANTS.forEach((v, i) => {
+        const b = document.createElement("button");
+        b.className = "seg";
+        b.setAttribute("aria-label", `${NAMES[i]}, variant ${i + 1}`);
+        b.title = `${NAMES[i]}${field(i, "axis") ? " · " + field(i, "axis") : ""} · ${i + 1}`;
+        b.innerHTML = `<span class="no">${i + 1}</span><span class="nm">${esc(NAMES[i])}</span>`;
+        b.onclick = () => show(i, "click");
+        segs.appendChild(b);
+      });
+      $("#mFoot").innerHTML = `<kbd>←</kbd> <kbd>→</kbd> or <kbd>1</kbd> to <kbd>${Math.min(N, 9)}</kbd> flip · <kbd>R</kbd> replays · <kbd>H</kbd> hides. Keys work inside the design too, never while typing.`;
+      function renderPill(how) {
+        $$(".seg", segs).forEach((b, i) => (i === cur ? b.setAttribute("aria-current", "true") : b.removeAttribute("aria-current")));
+        const el = segs.querySelector(".seg[aria-current]");
+        if (!el) return;
+        hl.toggleAttribute("data-slide", how === "click" && !reduced.matches && dock.hasAttribute("data-ready"));
+        hl.style.width = el.offsetWidth + "px";
+        hl.style.transform = `translateX(${el.offsetLeft}px)`;
+        if (segs.scrollWidth > segs.clientWidth) {
+          const l = el.offsetLeft, r = l + el.offsetWidth;
+          if (l < segs.scrollLeft) segs.scrollLeft = l;
+          else if (r > segs.scrollLeft + segs.clientWidth) segs.scrollLeft = r - segs.clientWidth;
+        }
+      }
+      // Names that don't fit the window drop to numbers (all but the visible one).
+      function fit() {
+        pill.classList.remove("tight");
+        pill.classList.toggle("tight", segs.scrollWidth > segs.clientWidth);
+        renderPill("fit");
+      }
+      $("#replay").onclick = replay;
+
+      // ── The tools menu ──
+      function setMenu(open, { keyboard = false, restoreFocus = false } = {}) {
+        if (open === menuOpen) return;
+        menuOpen = open;
+        menu.toggleAttribute("data-instant", keyboard);
+        menu.toggleAttribute("data-open", open);
+        menu.inert = !open;
+        more.setAttribute("aria-expanded", String(open));
+        if (open && keyboard) menu.querySelector("button")?.focus();
+        if (!open && restoreFocus) more.focus();
+      }
+      more.onclick = (e) => setMenu(!menuOpen, { keyboard: e.detail === 0 });
+      menu.addEventListener("keydown", (e) => {
+        const items = $$("button", menu);
+        const i = items.indexOf(document.activeElement);
+        if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+          items[(i + (e.key === "ArrowDown" ? 1 : -1) + items.length) % items.length].focus();
+          e.preventDefault();
+        } else if (e.key === "Escape") { setMenu(false, { keyboard: true, restoreFocus: true }); e.preventDefault(); }
+      });
+      document.addEventListener("pointerdown", (e) => { if (!dock.contains(e.target)) setMenu(false); });
+      function setWidth(w) {
+        const stage = $("#stage");
+        stage.classList.toggle("fixed", w !== "fit");
+        if (w === "fit") stage.style.removeProperty("--frame-w"); else stage.style.setProperty("--frame-w", w + "px");
+        for (const b of $$("[data-w]")) b.setAttribute("aria-checked", String(b.dataset.w === w));
+      }
+      for (const b of $$("[data-w]")) b.onclick = () => setWidth(b.dataset.w); // the menu stays open to compare sizes
+      $("#compareBtn").onclick = (e) => { setMenu(false, { keyboard: e.detail === 0 }); openCompare(); };
+      $("#hideBtn").onclick = () => setHidden(true);
+
+      // ── Hide (H) ──
+      function setHidden(h) {
+        hidden = h;
+        if (h) setMenu(false, { keyboard: true });
+        dock.toggleAttribute("data-hidden", h);
+        dock.inert = h;
+        $("#restore").toggleAttribute("data-open", h);
+        $("#restore").inert = !h;
+      }
+      $("#restore").onclick = () => setHidden(false);
+
+      // ── Compare ──
+      const dlg = $("#cmpDlg");
+      function openCompare() {
+        const none = '<span class="none">·</span>';
+        $("#cmpBody").innerHTML = VARIANTS.map((v, i) => {
+          const [axis, wins, cost] = ["axis", "wins", "cost"].map((k) => field(i, k));
+          return `<tr${i === cur ? ' aria-current="true"' : ""}><td>${i + 1}</td>
+            <td><button class="pick" data-pick="${i}">${esc(NAMES[i])}</button></td>
+            <td>${axis ? `<span class="axis">${esc(axis)}</span>` : none}</td>
+            <td data-l="Wins">${wins ? esc(wins) : none}</td><td data-l="Cost">${cost ? esc(cost) : none}</td></tr>`;
+        }).join("");
+        dlg.showModal();
+        void dlg.offsetWidth; // flush the closed style so the open state transitions
+        dlg.setAttribute("data-open", "");
+      }
+      function closeCompare() {
+        if (!dlg.open || dlg._closing) return;
+        dlg._closing = true;
+        dlg.removeAttribute("data-open");
+        setTimeout(() => { dlg.close(); dlg._closing = false; }, reduced.matches ? 0 : 150);
+      }
+      dlg.addEventListener("cancel", (e) => { e.preventDefault(); closeCompare(); });
+      dlg.addEventListener("click", (e) => {
+        const p = e.target.closest("[data-pick]");
+        if (p) { show(Number(p.dataset.pick), "click"); closeCompare(); }
+        else if (e.target === dlg || e.target.closest("[data-close]")) closeCompare();
+      });
+
+      // ── Keys: wherever focus is (the shell or inside a design), never while typing or with a modifier ──
+      function onKey(e) {
+        if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || dlg.open) return;
+        const t = e.target;
+        if (t && t.nodeType === 1 && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+        const k = e.key;
+        if (/^[1-9]$/.test(k) && Number(k) <= N) show(Number(k) - 1, "key");
+        else if (k === "ArrowRight") show(cur + 1, "key");
+        else if (k === "ArrowLeft") show(cur - 1, "key");
+        else if (k === "r" || k === "R") replay();
+        else if (k === "h" || k === "H") setHidden(!hidden);
+        else if (k === "Escape" && menuOpen) setMenu(false, { keyboard: true });
+        else return;
+        e.preventDefault();
+      }
+      document.addEventListener("keydown", onKey);
+
+      // ── Init ──
+      if (IS_FILE) $("#fileWarn").hidden = false;
+      setWidth("fit");
+      show(cur, "init");
+      Promise.all(VARIANTS.map((v, i) => (i === cur ? null : exists(v.file).then((ok) => { slots[i].exists = ok; markMissing(i); }))))
+        .then(preloadNext);
+      fit();
+      addEventListener("resize", fit);
+      // Transitions switch on after the first paint, so the load itself never animates the chrome.
+      requestAnimationFrame(() => requestAnimationFrame(() => dock.setAttribute("data-ready", "")));
+    </script>
+  </body>
+</html>
