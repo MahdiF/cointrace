@@ -27,10 +27,16 @@ js/habibi.js          - All logic: prices, coins, search, stars, the flip
 js/coins.js           - Generated: which coins have a prepared face, and each one's brand color
 images/coins/*.webp   - Generated: round 192px logo faces for the top 250
 style/main.css        - Everything visual, as custom properties on :root; every coin measure hangs off --d
+favicons/             - The logo as icons: one tab icon per theme, home-screen icons, the manifest
+images/share.png      - The sharing image (source: design/logo-lab/kept/share.html, 1200x630)
 scripts/coin-faces.py - Rebuilds the two generated parts (`uv run scripts/coin-faces.py` adds new coins)
 ```
 
 **When `js/` or `style/` changes, raise its `?v=` in `index.html`**, or browsers and Cloudflare keep the old file.
+
+The logo is **Flip** (`design/logo-lab/`, variant 2): `kept/mark.svg` from 32px up, `kept/mark-small.svg` below. The
+header holds the same paths inline. The page has exactly one tab icon link, made by the script in `<head>` and repointed by
+`js/habibi.js` when the theme changes; don't add another.
 
 ### Data flow (bottom of `js/habibi.js`)
 

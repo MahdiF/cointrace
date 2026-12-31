@@ -300,7 +300,10 @@
   });
   const bar = $("#bar"), onScroll = () => bar.classList.toggle("off", scrollY > 8);
   addEventListener("scroll", onScroll, { passive: true }); onScroll();
-  const chrome = () => { $('meta[name="theme-color"]').content = root.dataset.theme === "dark" ? "#22211f" : "#eae3d6"; };
+  const chrome = () => {
+    $('meta[name="theme-color"]').content = root.dataset.theme === "dark" ? "#22211f" : "#eae3d6";
+    $("#tab-icon").href = `favicons/icon-${root.dataset.theme}.png`;
+  };
   chrome();
   $("#theme").onclick = () => { root.dataset.theme = root.dataset.theme === "dark" ? "light" : "dark"; store.set(THEME, root.dataset.theme); chrome(); };
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", (e) => { if (!store.get(THEME)) { root.dataset.theme = e.matches ? "dark" : "light"; chrome(); } });

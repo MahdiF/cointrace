@@ -111,8 +111,11 @@ button { cursor: pointer; touch-action: manipulation; }
   display: grid; grid-template: "brand tools" 56px "slot slot" 60px / 1fr auto; align-items: center;
   max-width: calc(var(--max) + 2 * var(--edge)); margin: 0 auto; padding: 0 var(--edge) 4px;
 }
-.brand { grid-area: brand; margin: 0; display: flex; align-items: center; gap: 10px; font-size: var(--t-brand); font-weight: 700; line-height: 1; letter-spacing: -.01em; }
-.brand svg { width: 32px; height: 32px; }
+/* The logo, "Flip" (design/logo-lab, variant 2). All in em: the mark's middle sits on the middle of the caps. */
+.brand { --mark: 1.28em; grid-area: brand; margin: 0; display: flex; align-items: baseline; font-size: var(--t-brand); font-weight: 700; line-height: 1; letter-spacing: -.012em; white-space: nowrap; }
+.brand svg { position: relative; top: calc(var(--mark) / 2 - .34em); width: var(--mark); height: var(--mark); margin: calc(.84em - var(--mark)) .22em 0 -.03em; flex: none; overflow: visible; }
+.wm .i { position: relative; display: inline-block; line-height: 1.2; letter-spacing: -.02em; }
+.wm i { position: absolute; left: .0268em; bottom: .805em; width: .2em; height: .2em; border-radius: 50%; background: currentColor; } /* the dot is the coin, face-on */
 .cy { fill: var(--cyan); }
 .front { fill: var(--disc); }
 .tools { grid-area: tools; display: flex; align-items: center; margin-right: -11px; }

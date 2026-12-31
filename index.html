@@ -13,6 +13,11 @@
     var t; try { t = localStorage.getItem("cointrace-theme"); } catch (e) {}
     if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
     document.documentElement.dataset.theme = t;
+    // The one tab icon: it follows the site's theme, so only this script makes it and js/habibi.js repoints it
+    var l = document.createElement("link");
+    l.id = "tab-icon"; l.rel = "icon"; l.type = "image/png"; l.setAttribute("sizes", "32x32");
+    l.href = "favicons/icon-" + t + ".png";
+    document.head.appendChild(l);
   })();
 </script>
 
@@ -21,22 +26,23 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap">
 <!-- Raise ?v= whenever one of these files changes: browsers and Cloudflare keep the old copy otherwise -->
-<link rel="stylesheet" href="style/main.css?v=2">
-<script src="js/coins.js?v=2" defer></script>
-<script src="js/habibi.js?v=2" defer></script>
+<link rel="stylesheet" href="style/main.css?v=3">
+<script src="js/coins.js?v=3" defer></script>
+<script src="js/habibi.js?v=3" defer></script>
 
-<link rel="apple-touch-icon" sizes="180x180" href="favicons/apple-touch-icon.png">
-<link rel="icon" type="image/png" sizes="32x32" href="favicons/favicon-32x32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="favicons/favicon-16x16.png">
-<link rel="manifest" href="favicons/manifest.json">
-<link rel="mask-icon" href="favicons/safari-pinned-tab.svg" color="#5bbad5">
+<link rel="apple-touch-icon" sizes="180x180" href="favicons/apple-icon.png">
+<link rel="manifest" href="favicons/manifest.json?v=3">
 
 <link rel="canonical" href="https://cointrace.cloco.bz/">
 <meta property="og:title" content="Cointrace">
 <meta property="og:description" content="Prices of the top 100 cryptocurrencies, refreshed every minute.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://cointrace.cloco.bz/">
-<meta property="og:image" content="https://cointrace.cloco.bz/images/im-og_image.png">
+<meta property="og:image" content="https://cointrace.cloco.bz/images/share.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Cointrace">
+<meta name="twitter:card" content="summary_large_image">
 
 <!-- Global site tag (gtag.js) - Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=UA-3416596-19"></script>
@@ -50,7 +56,7 @@
 <body>
 
 <header class="bar" id="bar"><div class="bar-in">
-  <h1 class="brand"><svg viewBox="0 0 11 11" aria-hidden="true"><circle class="cy" cx="6.5" cy="6.5" r="4.5"/><circle class="front" cx="4.5" cy="4.5" r="4.5"/></svg>Cointrace</h1>
+  <h1 class="brand"><svg viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(52.2 56.8) rotate(-47)"><path class="cy" d="M-22.92 11.99A47.5 24.84 0 0 0 47.5 -9.76L47.5 -17.16A41.5 29.34 -38 1 1 -22.92 11.99Z"/><path class="front" d="M-41.5 -22.24A41.5 18.84 0 1 1 41.5 -22.24A41.5 18.84 0 1 1 -41.5 -22.24Z"/><path class="front" d="M-41.5 -11.76A46.3 23.64 0 0 0 41.5 -11.76V-9.76A41.5 18.84 0 0 1 -41.5 -9.76Z"/></g></svg><span class="wm" role="img" aria-label="Cointrace"><span aria-hidden="true">Co<span class="i">ı<i></i></span>ntrace</span></span></h1>
   <label class="slot">
     <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/></svg>
     <input id="q" type="search" placeholder="Search" aria-label="Search coins" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
