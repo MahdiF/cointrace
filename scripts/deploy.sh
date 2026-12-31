@@ -19,6 +19,6 @@ rsync -az --delete --exclude .DS_Store --exclude '._*' "$TMP"/ cloco:/srv/caddy/
 # --resolve: a Mac that looked the name up too early caches "no such host" for a while.
 IP=$(dig +short "$HOST" @1.1.1.1 | grep -E '^[0-9]' | head -1)
 code() { curl -s -m 20 --resolve "$HOST:443:$IP" -o /dev/null -w '%{http_code}' "https://$HOST$1"; }
-for p in / /js/habibi.js /style/main.css; do [ "$(code $p)" = 200 ] || { echo "FAIL: $p"; exit 1; }; done
+for p in / /js/habibi.js /js/coins.js /style/main.css /images/coins/bitcoin.webp; do [ "$(code $p)" = 200 ] || { echo "FAIL: $p"; exit 1; }; done
 for p in /.git/config /CLAUDE.md; do [ "$(code $p)" = 404 ] || { echo "FAIL: $p is public"; exit 1; }; done
 echo "Live: https://$HOST (the page itself can stay cached for up to 5 minutes)"

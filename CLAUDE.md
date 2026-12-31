@@ -18,18 +18,31 @@ No npm, no dependencies, no compilation required.
 
 ## Architecture
 
+The design is **Enamel**: every coin is a physical disc, its real logo as the face, that flips over to show its week and
+numbers. Explored in `design/recognition-lab/` (variant 1); `design/` never ships.
+
 ```
-js/habibi.js    - All application logic (API calls, DOM manipulation, formatting)
-style/main.css  - Styling with responsive grid (5/2/1 columns by viewport)
-index.html      - Entry point with Google Analytics integration
+index.html            - Markup, theme set before paint, Google Analytics
+js/habibi.js          - All logic: prices, coins, search, stars, the flip
+js/coins.js           - Generated: which coins have a prepared face, and each one's brand color
+images/coins/*.webp   - Generated: round 192px logo faces for the top 250
+style/main.css        - Everything visual, as custom properties on :root; every coin measure hangs off --d
+scripts/coin-faces.py - Rebuilds the two generated parts (`uv run scripts/coin-faces.py` adds new coins)
 ```
 
-### Data Flow
+**When `js/` or `style/` changes, raise its `?v=` in `index.html`**, or browsers and Cloudflare keep the old file.
 
-1. `init()` sets the theme, loads favorites, then calls `fetchData()`
-2. `fetchData()` shows cached coins first, then calls CoinGecko (`/api/v3/coins/markets`, top 100 by market cap, USD)
-3. `loadCoins()` / `addCurrency()` build one card per coin; `refreshData()` updates them every 60 seconds
-4. A 429 backs off (5 s, doubling to 5 min) and keeps showing cached prices
+### Data flow (bottom of `js/habibi.js`)
+
+1. Cached coins show at once; with no cache, 24 empty traces wait
+2. `refresh()` asks CoinGecko (`/api/v3/coins/markets`, top 100, USD) every 60 seconds while the tab is visible; the
+   7-day prices (`sparkline=true`, the heavy part) only every 30 minutes
+3. `show()` updates numbers in place. Coins change order only on load or when the tab comes back, never under a finger
+4. Any failure, CoinGecko's 429 included, waits 5 s, doubling to 5 min, and keeps the
+   last prices up with a dot beside the time
+5. A coin with no prepared face gets one drawn in the browser by `strike()`
+
+Saved in the browser: `cointrace-favorites`, `cointrace-theme`, `cointrace-cache`.
 
 ## Deploy
 
@@ -38,5 +51,5 @@ box (static files behind Caddy). `git push` does not deploy.
 
 ## External Services
 
-- **CoinGecko API v3** - prices (no key; rate limited)
+- **CoinGecko API v3** - prices (no key; rate limited; the footer credit is required)
 - **Google Analytics** - configured in index.html

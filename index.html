@@ -1,141 +1,111 @@
-<html>
-
+<!doctype html>
+<html lang="en">
 <head>
-    <title>Cointrace - Cryptocurrencies prices and ranks</title>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Cryptocurrencies prices and ranks" />
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cointrace: prices of the top 100 cryptocurrencies</title>
+<meta name="description" content="Prices of the top 100 cryptocurrencies, refreshed every minute.">
+<meta name="theme-color" content="#eae3d6">
 
-    <link rel="stylesheet" href="style/main.css">
-    <link href="https://fonts.googleapis.com/css?family=Open+Sans:400,600,700" rel="stylesheet">
+<!-- Before anything paints, so the page never flashes the wrong theme -->
+<script>
+  (function () {
+    var t; try { t = localStorage.getItem("cointrace-theme"); } catch (e) {}
+    if (t !== "light" && t !== "dark") t = matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    document.documentElement.dataset.theme = t;
+  })();
+</script>
 
-    <!-- Prevent flash of wrong theme -->
-    <script>
-        (function () {
-            var theme = localStorage.getItem('cointrace-theme');
-            if (!theme) {
-                theme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
-            }
-            if (theme === 'dark') {
-                document.documentElement.setAttribute('data-theme', 'dark');
-            }
-        })();
-    </script>
+<link rel="preconnect" href="https://api.coingecko.com" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap">
+<!-- Raise ?v= whenever one of these files changes: browsers and Cloudflare keep the old copy otherwise -->
+<link rel="stylesheet" href="style/main.css?v=2">
+<script src="js/coins.js?v=2" defer></script>
+<script src="js/habibi.js?v=2" defer></script>
 
-    <link rel="apple-touch-icon" sizes="180x180" href="/favicons/apple-touch-icon.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicons/favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicons/favicon-16x16.png">
-    <link rel="manifest" href="/favicons/manifest.json">
-    <link rel="mask-icon" href="/favicons/safari-pinned-tab.svg" color="#5bbad5">
-    <meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" sizes="180x180" href="favicons/apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicons/favicon-32x32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="favicons/favicon-16x16.png">
+<link rel="manifest" href="favicons/manifest.json">
+<link rel="mask-icon" href="favicons/safari-pinned-tab.svg" color="#5bbad5">
 
+<link rel="canonical" href="https://cointrace.cloco.bz/">
+<meta property="og:title" content="Cointrace">
+<meta property="og:description" content="Prices of the top 100 cryptocurrencies, refreshed every minute.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://cointrace.cloco.bz/">
+<meta property="og:image" content="https://cointrace.cloco.bz/images/im-og_image.png">
 
-    <meta name="description" content="Cryptocurrencies prices and ranks" />
-    <meta name="twitter:description" content="Cryptocurrencies prices and ranks">
-    <meta property="og:description" content="Cryptocurrencies prices and ranks">
-
-    <meta property="og:title" content="Cointrace" />
-    <meta property="og:site_name" content="Cointrace - Cryptocurrencies prices and ranks" />
-    <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://cointrace.cloco.bz/" />
-    <meta property="og:image" content="https://cointrace.cloco.bz/images/im-og_image.png" />
-
-
-    <!-- Global site tag (gtag.js) - Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=UA-3416596-19"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag() { dataLayer.push(arguments); }
-        gtag('js', new Date());
-
-        gtag('config', 'UA-3416596-19');
-    </script>
-
-
+<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=UA-3416596-19"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag() { dataLayer.push(arguments); }
+  gtag('js', new Date());
+  gtag('config', 'UA-3416596-19');
+</script>
 </head>
-
 <body>
-    <header>
-        <div class="logo_and_nav">
-            <a href="/" class="logo"></a>
-            <ul class="view_options">
-                <li>Arranged by market cap</li>
-                <li>24h change</li>
-                <li class="last_updated">
-                    <span id="last-updated-text">Updated just now</span>
-                    <span id="refresh-indicator" class="refresh_indicator"></span>
-                </li>
-                <li><button id="dark-mode-toggle" class="dark_mode_toggle" aria-label="Toggle dark mode">
-                        <span class="icon_sun">☀️</span>
-                        <span class="icon_moon">🌙</span>
-                    </button></li>
-            </ul>
-        </div>
 
-        <!-- Controls Bar -->
-        <div class="controls_bar">
+<header class="bar" id="bar"><div class="bar-in">
+  <h1 class="brand"><svg viewBox="0 0 11 11" aria-hidden="true"><circle class="cy" cx="6.5" cy="6.5" r="4.5"/><circle class="front" cx="4.5" cy="4.5" r="4.5"/></svg>Cointrace</h1>
+  <label class="slot">
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/></svg>
+    <input id="q" type="search" placeholder="Search" aria-label="Search coins" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">
+    <button class="tool" id="wipe" type="button" aria-label="Clear search" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+  </label>
+  <div class="tools">
+    <time id="at"></time>
+    <button class="tool" id="only" type="button" aria-pressed="false" aria-label="Starred only"><svg class="ic st" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.200l2.700 5.600 6.100.8-4.500 4.300 1.100 6.100-5.400-3-5.400 3 1.100-6.100L3.200 9.600l6.100-.8z"/></svg></button>
+    <button class="tool" id="theme" type="button" aria-label="Switch theme">
+      <svg class="ic sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/></svg>
+      <svg class="ic moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.200A8.500 8.500 0 1 1 9.800 4a6.800 6.800 0 0 0 10.200 10.200z"/></svg>
+    </button>
+  </div>
+</div></header>
 
-            <div class="filter_buttons">
-                <button id="show-all-btn" class="filter_btn active">All</button>
-                <button id="show-favorites-btn" class="filter_btn">★<span class="favorites_count"></span></button>
-            </div>
-            <div class="search_container">
-                <input type="text" id="search-input" class="search_input" placeholder="Search coins..."
-                    autocomplete="off">
-            </div>
-        </div>
+<main>
+  <ul class="tray" id="tray" role="list" aria-label="Coins"></ul>
+  <div class="none" id="none" hidden><div class="void"><i></i><i></i>
+    <svg class="ic" id="none-q" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/></svg>
+    <svg class="ic" id="none-s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.200l2.700 5.600 6.100.8-4.500 4.300 1.100 6.100-5.400-3-5.400 3 1.100-6.100L3.200 9.600l6.100-.8z"/></svg>
+  </div></div>
+  <div class="none" id="fail" hidden><div class="void"><i></i><i></i>
+    <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.600-5.900M20 3.500v4.300h-4.300"/></svg>
+  </div><button class="again" id="again" type="button">Try again</button></div>
+  <noscript><p class="none">Cointrace needs JavaScript.</p></noscript>
+  <p class="sr" id="say" role="status"></p>
+</main>
 
+<footer class="foot">
+  <a href="https://mahdif.com/">Mahdi Farra</a>
+  <a href="https://www.coingecko.com/">Prices by CoinGecko</a>
+  <a href="mailto:cointrace@mahdif.com">Contact</a>
+  <details>
+    <summary>Thanks</summary>
+    <ul>
+      <li><a href="https://twitter.com/msjaber_">Mohammad S. Jaber</a> Thank you for telling me about Webtask.io and for great JS tips.</li>
+      <li><a href="http://www.nourabusoud.com/">Nour Abu Saud</a> Thank you for not divorcing me after seeing my terrible front-end code.</li>
+      <li><a href="https://www.facebook.com/amr.j.zahrawi">Amr Zahrawi</a> Thank you for dragging me to the crypto world.</li>
+      <li><a href="https://twitter.com/_rurka">Michael Rurka</a> Thank you for all the support and motivational advice.</li>
+    </ul>
+  </details>
+</footer>
 
-    </header>
-    <div class="main_container">
-        <div class="loading_icon"></div>
-        <!-- <div class="currency_placeholder">
-                <div class="currency_container" data-currency-rank="banana">
-                    <div class="currency_name" data-coin-symbol="BTC">Bitcoin</div>
-                    <div class="currecny_price">$14,222.50</div>
-                    <div class="currency_change_in_price down_change">-8.08%</div>
-                    <ul class="currency_details_list">
-                        <li data-title="Market Cap">$87,457,106,015</li>
-                        <li data-title="Volume (24h)">$4,458,950,000</li>
-                        <li data-title="Circulating Supply">38,739,144,847 XRP</li>
-                    </ul>
-                </div>
-            </div> -->
+<dialog id="dlg" aria-labelledby="dlg-name" tabindex="-1">
+  <div class="scrim"></div>
+  <button class="tool shut" id="shut" type="button" aria-label="Close"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5 5 19"/></svg></button>
+  <div class="focus">
+    <div class="k bigk" id="bigk">
+      <span class="trace"></span>
+      <div class="flip" id="flip"><div class="obv" id="obv" aria-hidden="true"></div><div class="rev" id="rev"></div></div>
+      <button class="star" id="big-star" type="button"><svg class="ic st" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.200l2.700 5.600 6.100.8-4.500 4.300 1.100 6.100-5.400-3-5.400 3 1.100-6.100L3.200 9.600l6.100-.8z"/></svg></button>
     </div>
-    <footer>
-        <div class="footer_container">
-            <div class="footer_logo_and_creator_container">
-                <div class="footer_logo"></div>
-                <p class="footer_creator">Coded with <3 by <a href="https://mahdif.com/">Mahdi Farra</a></p>
-            </div>
-            <div class="footer_text">
-                <h3>Want to help?</h3>
-                <br>
-                Send your suggestions and donations to <a href="mailto:cointrace@mahdif.com">Cointrace at my website</a>
-                <br><br>
-                <div class="credits">
-                    <h3>Credits</h3>
-                    <a href="https://twitter.com/msjaber_" target="_blank">Mohammad S. Jaber</a> Thank you for telling
-                    me about Webtask.io and for great JS tips.
-                    <br><br>
-                    <a href="http://www.nourabusoud.com/" target="_blank">Nour Abu Saud</a> Thank you for not divorcing
-                    me after seeing my terrible front-end code.
-                    <br><br>
-                    <a href="https://www.facebook.com/amr.j.zahrawi" target="_blank">Amr Zahrawi</a> Thank you for
-                    dragging me to the crypto world.
-                    <br><br>
-                    <a href="https://twitter.com/_rurka" target="_blank">Michael Rurka</a> Thank you for all the support
-                    and motivational advice.
-                </div>
-                <br>
-                Built using <a href="https://coincap.io/" target="_blank">Coincap's</a> API in pure JS
-                <br>
-                <br>
-                Cointrace.co v 0.5 &copy; <span class="footer_year">2023</span>
-            </div>
-        </div>
-    </footer>
-    <script src="js/habibi.js"></script>
-</body>
+    <div class="big-cap" id="big-cap"><h2 id="dlg-name"></h2><span class="pr" id="dlg-price"></span><span class="ch" id="dlg-ch"></span></div>
+  </div>
+</dialog>
 
+</body>
 </html>
