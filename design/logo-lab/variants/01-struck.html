@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cointrace logo 01: Struck</title>
+<meta name="theme-color" content="#eae3d6">
+<!-- Struck. Today's two discs, kept. The front one gains a raised rim, lit from the top left; the cyan one becomes the
+     coin's milled edge, cut along the direction it travels. The cuts are the coin's thickness and the trace at once. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* brand */
+    --cyan: #78e9ff;
+    --cyan-deep: #0b6276;      /* the solid tile white can sit on */
+    --putty: #eae3d6;
+    --soot: #22211f;
+    --ink-l: #1f1c18;
+    --ink-d: #f5f1ea;
+    --white: #fff;
+    --black: #000;
+    --near-black: #0f0e0d;
+
+    /* browser chrome, for the favicon test */
+    --strip-l: #dee1e6; --tab-l: #fff;    --tabtext-l: #3c4043;
+    --strip-d: #202124; --tab-d: #35363a; --tabtext-d: #e8eaed;
+    --tab-w: 142px; --tab-h: 38px; --tab-h-l: 52px; --tab-r: 10px; --t-tab: 13px;
+
+    /* home screens */
+    --home-l: #cfd9d6; --home-d: #2c3336;
+    --app-l: #fbf8f2;  --app-d: #1f1c18;
+    --app-r: 22.4%;
+
+    /* type */
+    --sans: "Gabarito", "Avenir Next", "Nunito Sans", system-ui, sans-serif;
+    --t-label: 15px;
+    --t-line: 21px;
+    --w-name: 700;
+    --track: -.018em;          /* wordmark tracking at display size */
+
+    /* lockup, all in em of the wordmark */
+    --lock-mark: 1.28em;       /* 32px mark beside a 25px name */
+    --lock-gap: .32em;
+    --lock-drop: .055em;       /* centers the coin and half its trace on the cap height */
+    --dot: .37em;              /* the pair as the dot of the i */
+    --dot-x: -.0135em;
+    --dot-y: -.062em;
+
+    /* page */
+    --edge: 20px;
+    --max: 1328px;
+    --label-w: 100%;
+    --sec: 64px;
+    --panel-r: 20px;
+    --hair: 1px;
+    --pill: 112px;
+
+    /* motion */
+    --settle: cubic-bezier(0.23, 1, 0.32, 1);
+    --press: 160ms;
+    color-scheme: light;
+  }
+  @media (min-width: 900px) { :root { --edge: 56px; --label-w: 152px; --sec: 96px; } }
+
+  /* a surface decides the two colors of every mark on it; the mark itself never sets color */
+  .on-light { --ground: var(--putty); --ink: var(--ink-l); --ink-2: #5e564b; --line: #d3c8b5; --front: var(--ink-l); --trace: var(--cyan); }
+  .on-dark  { --ground: var(--soot);  --ink: var(--ink-d); --ink-2: #b3aca1; --line: #3d3a35; --front: var(--ink-d); --trace: var(--cyan); }
+  .one-white { --front: var(--white); --trace: var(--white); }
+  .one-black { --front: var(--black); --trace: var(--black); }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--putty); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { margin: 0; overflow-x: clip; background: var(--ground); color: var(--ink); font: 450 var(--t-label)/1.3 var(--sans); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; padding-bottom: var(--pill); }
+  p, h1, h2, ul { margin: 0; padding: 0; list-style: none; font: inherit; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+
+  .mk { display: block; flex: none; width: var(--s, 100%); height: var(--s, 100%); }
+  .mk svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .mk-front { fill: var(--front); }
+  .mk-trace { fill: var(--trace); }
+
+  .wrap { max-width: calc(var(--max) + 2 * var(--edge)); margin: 0 auto; padding: 0 var(--edge); }
+  section { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; padding-top: var(--sec); }
+  @media (min-width: 900px) { section { grid-template-columns: var(--label-w) minmax(0, 1fr); gap: 24px; } }
+  h2 { font-weight: 650; }
+  .cap { color: var(--ink-2); }
+
+  /* 1 hero */
+  .hero { display: grid; justify-items: center; align-content: center; gap: 56px; min-height: min(720px, 88svh); text-align: center; padding: 72px 0 0; }
+  .hero .mk { --s: 208px; }
+  .hero p { font-size: var(--t-line); line-height: 1.35; max-width: 25em; text-wrap: balance; }
+
+  /* 2 lockup */
+  .panels { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+  @media (min-width: 1100px) { .panels.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .panel { position: relative; container-type: inline-size; background: var(--ground); color: var(--ink); border-radius: var(--panel-r); display: grid; place-items: center; min-height: 264px; padding: 48px 12px; }
+  .panel.on-light { box-shadow: inset 0 0 0 var(--hair) var(--line); }
+  .panel > .cap { position: absolute; left: 20px; top: 16px; }
+  .lock { display: flex; align-items: center; gap: var(--lock-gap); font-size: min(90px, 14.4cqi); font-weight: var(--w-name); line-height: 1; letter-spacing: var(--track); white-space: nowrap; }
+  .lock .mk { --s: var(--lock-mark); transform: translateY(var(--lock-drop)); }
+  .lock.solo { font-size: min(112px, 18cqi); padding-top: .1em; }
+  .i { position: relative; display: inline-block; }
+  .i .mk { --s: var(--dot); position: absolute; left: var(--dot-x); top: var(--dot-y); transform: none; }
+
+  /* 3 ladder */
+  .ladder { display: flex; align-items: flex-end; gap: 24px 48px; flex-wrap: wrap; }
+  .ladder li { display: grid; justify-items: start; gap: 14px; }
+  .ladder span { line-height: 18px; }
+  .ladder b { font-weight: 650; }
+  @media (max-width: 699px) { .ladder { flex-wrap: nowrap; justify-content: space-between; gap: 4px; font-size: 14px; } .ladder .cap { display: block; } }
+
+  /* 4 favicon */
+  .strip { display: grid; grid-template-columns: repeat(auto-fill, var(--tab-w)); gap: 0 4px; align-items: end; padding: 10px 10px 0; border-radius: 12px; font-size: var(--t-tab); }
+  .strip.light { background: var(--strip-l); --front: var(--ink-l); --trace: var(--cyan); color: var(--tabtext-l); --tab: var(--tab-l); }
+  .strip.dark  { background: var(--strip-d); --front: var(--ink-d); --trace: var(--cyan); color: var(--tabtext-d); --tab: var(--tab-d); }
+  .tab { display: flex; align-items: center; gap: 8px; height: var(--tab-h); padding: 0 12px; border-radius: var(--tab-r) var(--tab-r) 0 0; white-space: nowrap; }
+  .tab.big { height: var(--tab-h-l); }
+  .tab.sel { background: var(--tab); }
+  .tab img { display: block; flex: none; }
+  @media (max-width: 699px) { .tab.twin { display: none; } .strip { gap: 8px 4px; padding-bottom: 10px; } .tab { border-radius: var(--tab-r); } }
+  .strips { display: grid; gap: 12px; }
+  .thin { display: flex; gap: 28px; }
+  .thin b { color: var(--ink); font-weight: 650; }
+
+  /* 5 app icon */
+  .home { display: flex; align-items: flex-end; justify-content: center; gap: 36px; border-radius: var(--panel-r); padding: 48px 12px; }
+  .home.l { background: var(--home-l); } .home.d { background: var(--home-d); }
+  .app { width: var(--a); height: var(--a); border-radius: var(--app-r); display: grid; place-items: center; }
+  .app .mk { --s: calc(var(--a) * .6); transform: translate(1.5%, 1.5%); }
+  .home.l .app { background: var(--app-l); } .home.d .app { background: var(--app-d); }
+
+  /* 6 reversed */
+  .tiles { display: grid; gap: 12px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (min-width: 700px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .tile { position: relative; aspect-ratio: 1; border-radius: var(--panel-r); display: grid; place-items: center; background: var(--bg); color: var(--fg); }
+  .tile .mk { --s: 46%; }
+  .tile .mk.wee { --s: 16px; position: absolute; right: 18px; bottom: 18px; }
+  .tile .cap { position: absolute; left: 18px; bottom: 16px; color: inherit; }
+
+  /* 7 in context: Enamel's own CSS, trimmed to what a still needs */
+  .ctx { grid-template-columns: minmax(0, 1fr); }
+  .site { --well: #dcd2c0; --well-wall: #bfb29b; --cast: #cbbfa9; --d: min(150px, 11.2cqi); background: var(--ground); color: var(--ink); font: 450 18px/1.25 var(--sans); font-variant-numeric: tabular-nums lining-nums; overflow: hidden; border-radius: var(--panel-r); }
+  .site.on-dark { --well: #161514; --well-wall: #0a0a09; --cast: #0e0d0c; }
+  .site.on-light { box-shadow: inset 0 0 0 var(--hair) var(--line); }
+  .frame { container-type: inline-size; }
+  .bar { display: grid; grid-template: "brand slot tools" 84px / 1fr minmax(220px, 320px) 1fr; align-items: center; padding: 0 56px; }
+  .brand { grid-area: brand; display: flex; align-items: center; gap: 10px; font-size: 25px; font-weight: 700; line-height: 1; letter-spacing: -.01em; }
+  .brand .mk { --s: 32px; }
+  .slot { grid-area: slot; position: relative; display: flex; align-items: center; height: 46px; border-radius: 23px; background: var(--well); box-shadow: inset 2px 2px 0 var(--well-wall); color: var(--ink-2); font-size: 17px; font-weight: 500; padding-left: 47px; }
+  .slot .ic { position: absolute; left: 15px; }
+  .tools { grid-area: tools; justify-self: end; display: flex; align-items: center; margin-right: -11px; }
+  .tools time { color: var(--ink-2); font-size: 16px; margin-right: 8px; }
+  .tools i { width: 44px; height: 44px; display: grid; place-items: center; }
+  .ic { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tray { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 14px 56px 44px; row-gap: 30px; }
+  .cell { --w: round(calc(var(--d) * .054), 1px); --D: calc(var(--d) + 2 * var(--w)); --o: calc(var(--d) * .068); text-align: center; }
+  .k { position: relative; display: block; width: var(--D); height: var(--D); margin: 0 auto; border-radius: 50%; --rim: var(--rim-l); --hi: color-mix(in oklab, var(--rim) 48%, #fff); --lo: color-mix(in oklab, var(--rim) 66%, #000); --deep: color-mix(in oklab, var(--rim) 42%, #000); }
+  .on-dark .k { --rim: var(--rim-d); }
+  .k i, .rim::after { position: absolute; inset: 0; border-radius: 50%; }
+  .k .cast { background: var(--cast); transform: translate(var(--o), var(--o)); }
+  .fav .cast { background: var(--cyan) !important; }
+  .side { background: repeating-conic-gradient(var(--deep) 0 1.7deg, var(--lo) 2.1deg 3.6deg, var(--deep) 4deg); transform: translate(calc(var(--d) * .016), calc(var(--d) * .022)); }
+  .rim { background: conic-gradient(from 315deg, var(--hi), var(--rim) 55deg, var(--lo) 125deg, var(--rim) 178deg, var(--lo) 225deg, var(--rim) 300deg, var(--hi)); }
+  .rim::after { content: ""; background: repeating-conic-gradient(color-mix(in srgb, var(--deep) 50%, transparent) 0 1.5deg, transparent 1.9deg 3.6deg, color-mix(in srgb, var(--deep) 50%, transparent) 4deg); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - var(--w) * .46), #000 calc(100% - var(--w) * .46 + .6px)); mask: radial-gradient(closest-side, transparent calc(100% - var(--w) * .46), #000 calc(100% - var(--w) * .46 + .6px)); }
+  .k .seat { inset: calc(var(--w) - max(1px, var(--d) * .011)); background: linear-gradient(135deg, var(--deep) 30%, var(--lo) 70%); }
+  .k img { position: absolute; inset: var(--w); width: var(--d); height: var(--d); border-radius: 50%; display: block; }
+  .txt { display: block; margin-top: calc(var(--o) + 12px); }
+  .txt span { display: block; }
+  .nm { font-size: 20px; font-weight: 650; line-height: 1.12; letter-spacing: -.005em; padding-bottom: 2px; }
+  .pr { font-size: 20px; line-height: 1.25; }
+  .ch { font-size: 16px; line-height: 1.3; color: var(--ink-2); white-space: nowrap; }
+  .ch svg { display: inline-block; width: .62em; height: .62em; margin-right: .32em; fill: currentColor; vertical-align: .04em; }
+  .phones { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; }
+  .phone { width: min(390px, 100%); height: 620px; border-radius: 40px; }
+  .phone .bar { grid-template: "brand tools" 56px "slot slot" 60px / 1fr auto; padding: 12px 14px 4px; }
+  .phone .tray { padding: 18px 14px; }
+  .phone .cell { grid-column: span 2; --d: 88px; }
+  .phone .cell:nth-child(-n+2) { grid-column: span 3; --d: 132px; }
+  .phone .txt { margin-top: calc(var(--o) + 9px); }
+  .phone .cell:nth-child(n+3) :is(.nm, .pr) { font-size: 17px; }
+  .phone .ch { font-size: 15px; }
+  @media (max-width: 699px) { .desk { display: none; } .phones { margin: 0 -8px; } }
+
+  /* 8 construction */
+  .build { display: grid; justify-items: center; gap: 28px; }
+  .sheet { width: min(560px, 100%); }
+  .sheet svg { display: block; width: 100%; height: auto; }
+  .grid { opacity: 0; transition: opacity 200ms var(--settle); }
+  .grid * { fill: none; stroke: var(--ink); stroke-width: 1px; vector-effect: non-scaling-stroke; }
+  .grid .over { stroke: var(--grid-over); }
+  .sheet { --grid-over: #b5532a; }
+  .show .grid { opacity: 1; }
+  .show .mk-front { fill-opacity: .16; }
+  .show .mk-trace { fill-opacity: .55; }
+  .mk-front, .mk-trace { transition: fill-opacity 200ms var(--settle); }
+  button { font: 650 17px/1 var(--sans); color: var(--ink); background: none; border: 2px solid var(--ink); border-radius: 24px; height: 48px; padding: 0 24px; cursor: pointer; touch-action: manipulation; transition: transform var(--press) var(--settle), background-color var(--press) var(--settle), color var(--press) var(--settle); }
+  button:active { transform: scale(.97); }
+  button[aria-pressed="true"] { background: var(--ink); color: var(--ground); }
+  @media (prefers-reduced-motion: reduce) { button, .grid, .mk-front, .mk-trace { transition: none; } button:active { transform: none; } }
+</style>
+</head>
+<body class="on-light">
+<main class="wrap">
+
+  <div class="hero">
+    <span class="mk" id="hero" data-px="208" role="img" aria-label="Cointrace mark"></span>
+    <p>Today’s pair, struck: a raised rim on the coin, and its milled edge trailing behind as the trace.</p>
+  </div>
+
+  <section>
+    <h2>Lockup</h2>
+    <div class="panels two">
+      <div class="panel on-light"><span class="cap">Beside the name</span><div class="lock"><span class="mk" data-form="full"></span>Cointrace</div></div>
+      <div class="panel on-dark"><span class="cap">Disc centered on caps</span><div class="lock"><span class="mk" data-form="full"></span>Cointrace</div></div>
+      <div class="panel on-light"><span class="cap">As the dot</span><div class="lock solo" role="img" aria-label="Cointrace"><span aria-hidden="true">Co<span class="i">ı<span class="mk" data-fit></span></span>ntrace</span></div></div>
+      <div class="panel on-dark"><span class="cap">Gabarito 700, tracked −1.8%</span><div class="lock solo" role="img" aria-label="Cointrace"><span aria-hidden="true">Co<span class="i">ı<span class="mk" data-fit></span></span>ntrace</span></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Size ladder</h2>
+    <ul class="ladder" id="ladder"></ul>
+  </section>
+
+  <section>
+    <h2>Favicon</h2>
+    <div class="strips" id="strips"></div>
+  </section>
+
+  <section>
+    <h2>App icon</h2>
+    <div class="panels two">
+      <div class="home l on-light"><div class="app" style="--a:120px"><span class="mk" data-px="72"></span></div><div class="app" style="--a:60px"><span class="mk" data-px="36"></span></div></div>
+      <div class="home d on-dark"><div class="app" style="--a:120px"><span class="mk" data-px="72"></span></div><div class="app" style="--a:60px"><span class="mk" data-px="36"></span></div></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Reversed</h2>
+    <div class="tiles">
+      <div class="tile one-white" style="--bg:var(--cyan-deep);--fg:var(--white)"><span class="mk" data-form="full"></span><span class="cap">White on brand</span><span class="mk wee" data-px="16"></span></div>
+      <div class="tile one-white" style="--bg:var(--near-black);--fg:var(--white)"><span class="mk" data-form="full"></span><span class="cap">White on black</span><span class="mk wee" data-px="16"></span></div>
+      <div class="tile one-black" style="--bg:var(--white);--fg:var(--black)"><span class="mk" data-form="full"></span><span class="cap">Black on white</span><span class="mk wee" data-px="16"></span></div>
+      <div class="tile one-black" style="--bg:var(--cyan);--fg:var(--black)"><span class="mk" data-form="full"></span><span class="cap">Black on cyan</span><span class="mk wee" data-px="16"></span></div>
+    </div>
+  </section>
+
+  <section class="ctx">
+    <h2>In context</h2>
+    <div class="panels" id="ctx"></div>
+  </section>
+
+  <section>
+    <h2>Construction</h2>
+    <div class="build">
+      <div class="sheet" id="sheet"></div>
+      <button type="button" id="toggle" aria-pressed="false">Show grid</button>
+    </div>
+  </section>
+</main>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ── The mark. Every measure is in hundredths of the coin's radius; angles in degrees. ──
+     Three designed states: each has an even number of cuts, so a solid bar always sits on the 45° axis. */
+  const params = {
+    R: 100,            // the coin's radius, and exactly the trace's
+    axis: 45,          // direction the trace falls, clockwise from east: down and right, as today
+    full: {            // 48px and up
+      from: 48,        // smallest px size this form is drawn at
+      offset: 54,      // trace offset, both x and y (today: 44)
+      gap: 10,         // clear ground between coin and trace
+      cuts: 6,         // milled cuts through the trace
+      cut: 10,         // width of one cut; equals the gap
+      step: 20,        // degrees between cuts around the edge, so they crowd toward the ends as real reeding does
+      rimOut: 80,      // outer circle of the struck rim line
+      rimIn: 76,       // inner circle of the rim line
+      rimShift: 6      // inner circle's slide along the axis: 10 at its thickest, top left (the gap again), dying bottom right
+    },
+    medium: {          // 24 to 47px
+      from: 24, offset: 58, gap: 14, cuts: 4, cut: 14, step: 25, rimOut: 77, rimIn: 71, rimShift: 8
+    },
+    small: {           // under 24px: no rim line, two cuts
+      from: 0, offset: 66, gap: 23.3, cuts: 2, cut: 23.3, step: 33, rimOut: 0, rimIn: 0, rimShift: 0
+    }
+  };
+
+  const NS = "http://www.w3.org/2000/svg", rad = Math.PI / 180, n3 = (x) => +x.toFixed(3);
+  const formFor = (px) => px >= params.full.from ? "full" : px >= params.medium.from ? "medium" : "small";
+  const box = (form) => 2 * params.R + params[form].offset;
+  const cutLines = (P) => Array.from({ length: P.cuts }, (_, i) => params.R * Math.sin((i - (P.cuts - 1) / 2) * P.step * rad));
+
+  /* The one builder. Returns plain outlines: no masks, clips or strokes, so nothing needs an id.
+     lift 1 is the designed still; toward 0 the coin rides down the axis and covers its own trace. */
+  function buildMark(form, lift = 1) {
+    const P = params[form], R = params.R, c = Math.cos(params.axis * rad), s = Math.sin(params.axis * rad);
+    const at = P.offset * (1 - lift), D = Math.hypot(P.offset, P.offset) * lift, q = R + P.gap;
+    const pt = (u, v) => `${n3(at + u * c - v * s)} ${n3(at + u * s + v * c)}`; // u along the axis, v across it, from the coin's center
+
+    let trace = "";
+    if (D > P.gap + .5) {
+      const x = (q * q - R * R + D * D) / (2 * D), tip = Math.sqrt(Math.max(0, q * q - x * x));
+      const inner = (v) => pt(Math.sqrt(q * q - v * v), v), outer = (v) => pt(D + Math.sqrt(R * R - v * v), v);
+      const cuts = cutLines(P).filter((v) => Math.abs(v) + P.cut / 2 < tip - 1), edges = [null];
+      cuts.forEach((v) => edges.push(v - P.cut / 2, v + P.cut / 2));
+      edges.push(null);
+      for (let i = 0; i < edges.length; i += 2) { // one closed bar at a time; null is a pointed end, where the two circles meet
+        const a = edges[i], b = edges[i + 1], A = a === null ? pt(x, -tip) : inner(a), B = b === null ? pt(x, tip) : inner(b);
+        const large = a === null && b === null && x < D ? 1 : 0;
+        trace += `M${A}` + (a === null ? "" : `L${outer(a)}`) + `A${R} ${R} 0 ${large} 1 ${b === null ? B : outer(b) + "L" + B}A${n3(q)} ${n3(q)} 0 0 0 ${A}Z`;
+      }
+    }
+
+    let coin = `M${pt(-R, 0)}A${R} ${R} 0 1 1 ${pt(R, 0)}A${R} ${R} 0 1 1 ${pt(-R, 0)}Z`;
+    if (P.rimOut) {
+      const o = P.rimOut, i = P.rimIn, k = P.rimShift, x = (o * o - i * i + k * k) / (2 * k), y = Math.sqrt(o * o - x * x);
+      coin += `M${pt(x, y)}A${o} ${o} 0 ${x > 0 ? 1 : 0} 1 ${pt(x, -y)}A${i} ${i} 0 ${x > k ? 1 : 0} 0 ${pt(x, y)}Z`;
+    }
+    return { coin, trace, size: box(form) };
+  }
+
+  const el = (tag, at = {}, ...kids) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); n.append(...kids); return n; };
+  function drawMark(form) {
+    const m = buildMark(form), R = params.R;
+    return el("svg", { viewBox: `${-R} ${-R} ${m.size} ${m.size}`, "aria-hidden": "true" },
+      el("path", { class: "mk-trace", d: m.trace }), el("path", { class: "mk-front", "fill-rule": "evenodd", d: m.coin }));
+  }
+
+  /* ── Specimens ── */
+  const $ = (s) => document.querySelector(s);
+  $("#ladder").innerHTML = [128, 64, 32, 24, 16].map((px) => `<li><span class="mk" data-px="${px}"></span><span><b>${px}</b> <span class="cap">${formFor(px)}</span></span></li>`).join("");
+
+  const thin = (px) => { const f = formFor(px), P = params[f]; return (Math.min(P.gap, P.cut) * px / box(f)).toFixed(2); };
+  const FAV = { 16: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAYAAAFo9M/3AAAAAXNSR0IArs4c6QAAAatJREFUOBGNUr0vQ1EUP/fph4+g0aSJxGCx6WRQERaDiaESk8Ri1QhJtUQiMVAb/4BEbJUO/Q+Y7DaDhQivQTDwmvYd53fb+zyvmjjJued3Pu75upeoQUUIHAxwhkMJ89D4FLC2wMXD0zMuPARQc6pqqXwJVZNjgL5rlF3mqGUUyC+bHJ1DMOeeGKWqnsEf2cTaFxLFKxAI4pzN9bYZUAJkAkg6ijgV+mQm3Zg4qtEEdZmsSQF3wg/CKWM0Mi9Ar8Inj4wTMujUet5mHYQeGt34rwheu3mlnnhs4tem/DGd/TFy61RCwKHfATy6uKxNkrquwdjKasYKR1h1hHjhtIw1a9554aS3h3yFC+xSVt/AoWjrIKH2jY5SGBdr11MEZE30gnBEuIWwxHYXg8lctBvMgBcIBrbVMevmo8sYCYkwI55vEMp/SBZF2XuHlGWRUnSO2dPCjXX+I0P6pKQv61CmeSS4Eu4WPhZG638S3m799oNGZuf8/qL3TMaKP+S6nHHe3yja2/dTzQQY2XzGlgTGv/3MKflKG6JPSl9xVmQrpotQmAp7A+raxH0D4UWrjN0MlyQAAAAASUVORK5CYII=", 32: "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAAEEfUpiAAAAAXNSR0IArs4c6QAAA+VJREFUWAm1V0tIVGEUPtdXo5ZpNkYRPqikqKZNrdpUtgihB4URhkS0apUtBI0e0oOMFtW2TRFEUJssJVuUQVCBbQrSyB7aQOWY0URKafp3vt85f/d67507Q/rDmXP+8/jOuf97iCZbObPjCZkqWFBCGSzUiQXcSnTgQY0DmmnV94RBe/xTcwRCjAIhANU4DdHfOsoBKjgJrm1Z3DEJpjgoQPoiIEVmTo5x0MEcYQqCImTRHDvqPe702hUio3JE2qlbjOB2g5GbYqodRhQJpasdfN5HxeVlVb4OMtDIf8sVblPAYXdmbu5e0YWKis008Uy0yUBR04B6wcVExBG8ZYGeLKMC2jiT+ZIp8k3j6SEkC3QAcrm1U+MxAw6noD6mFJ8EIJS9FEI6bWxkBBkjAALAsnSCMcrZeXkmBABoGO0eLSX5qWt/SvWvvzo8zDSJFmuIF211PNpPecVhRzbxEY5pdAGI8ehXtenPOD2QvnAsjrMl1lbpe/F6VmK5DzN1Mq1hSqm1sFey6cxPhtIWECzABV4gK1MMFhAXhhhS4juv3lbNQ8pRSUqBUmV+yUKcZ+q8UnpMZCG5yvJTDMc+a9NQjH5CSBvADnxsQK1JG6CyeqfBGLPoIlZiF9Naow0QDr+N06w5k2PIwSOoYF1AjDGHV6w2wVAqi/rlE8qMl4+QO28+HXj00mHlfXFZAD6yJaNgcdmYwyPRqTp5gQ71DLpMZ8PWRdxf0lQ82jerKUYT46Oj9ONTlIrKl4jNzS06B6VUoB14d6tQNpXhXgsIbm8psRoR5Hse8MHSxQeLa3ays2jVqWLrlc4Y8INNdpcp1aWO5bApADPQPJs9Uj0akhWGK6M0MNsUh6ADLVlCPxveCL7TZM+fzlD7JfPU89IePfwuXqsUbxufhjvAM3i69Kv37NdHYGNMdTd/U46pQVW4T5czzWCzqCH6Sz8bdRKLbvE22g0Z+9BRkXaY9h+lDwYDq6gG2xR9jEAn0wamGWuhuUVU/+abC9/KoBMYAayBGW2bz1zyxldUhwKwZ6u8Pf5fi4N8VY3jX48B5ZUftm+NfLY8YYoYj/8QcP3su99FhaXlvih8HXXYCxBHXJc3mKpFkQ7Hpbnr2p2kiQUvlEMVXgWInXCA9D/uvN7b0UrvH3bQcOwL23BkTDYsrtL1G6myegct27LdcVuLjxfnL5/IyqQILqWkBSAYj7Bf4/SM867wAktbZ1F7KEzbmi1rArGBBUgCPOSGBukKF1IjulQ5vpjH7TwnPiKJJTblAiRAON50fzJoO9/5GxlkMRe2iE97fqkRXo59/Gn3M7Op9XSh9UFivPhffHa9qazeJ4oAAAAASUVORK5CYII=" };
+  $("#strips").innerHTML = ["light", "dark"].map((t) => `<div class="strip ${t}">` +
+    `<div class="tab sel"><span class="mk" data-px="16"></span>Cointrace</div><div class="tab twin"><span class="mk" data-px="16"></span>Cointrace</div><div class="tab"><img src="${FAV[16]}" width="16" height="16" alt="">Today</div>` +
+    `<div class="tab big sel"><span class="mk" data-px="32"></span>Cointrace</div><div class="tab big"><img src="${FAV[32]}" width="32" height="32" alt="">Today</div></div>`).join("") +
+    `<p class="cap thin"><span><b>16px</b> gap ${thin(16)}px</span><span><b>32px</b> gap ${thin(32)}px</span></p>`;
+
+  const COINS = [ // from the recognition lab's saved prices
+    ["bitcoin", "Bitcoin", "$49,289", "−0.26%", "rgb(226 132 8)", "rgb(254 153 37)"],
+    ["ethereum", "Ethereum", "$1,575", "−0.04%", "rgb(90 117 224)", "rgb(104 132 241)"],
+    ["ripple", "XRP", "$0.8034", "−1.08%", "rgb(68 66 63)", "rgb(130 128 124)"],
+    ["solana", "Solana", "$60.07", "−1.41%", "rgb(144 57 244)", "rgb(157 83 254)"],
+    ["dogecoin", "Dogecoin", "$0.0492", "−1.46%", "rgb(179 150 42)", "rgb(194 165 61)"],
+    ["cardano", "Cardano", "$0.1272", "−1.86%", "rgb(24 100 202)", "rgb(52 125 230)"],
+    ["chainlink", "Chainlink", "$7.80", "−0.59%", "rgb(0 58 235)", "rgb(57 116 255)"],
+    ["litecoin", "Litecoin", "$41.82", "−0.73%", "rgb(124 121 118)", "rgb(139 136 133)"]
+  ];
+  const ic = (d) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const STAR = ic('<path d="M12 3.200l2.700 5.600 6.100.8-4.500 4.300 1.100 6.100-5.400-3-5.400 3 1.100-6.100L3.200 9.600l6.100-.8z"/>');
+  const SUN = ic('<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/>');
+  const MOON = ic('<path d="M20 14.200A8.500 8.500 0 1 1 9.800 4a6.800 6.800 0 0 0 10.200 10.200z"/>');
+  const site = (tone, phone) => `<div class="site on-${tone}${phone ? " phone" : ""}">
+    <div class="bar"><div class="brand"><span class="mk" data-px="32"></span>Cointrace</div><div class="slot">${ic('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/>')}Search</div>
+    <div class="tools"><time>12:28</time><i>${STAR}</i><i>${tone === "dark" ? MOON : SUN}</i></div></div>
+    <ul class="tray">${COINS.slice(0, phone ? 8 : 6).map((c, i) => `<li class="cell${i === 1 ? " fav" : ""}"><span class="k" style="--rim-l:${c[4]};--rim-d:${c[5]}"><i class="cast"></i><i class="side"></i><i class="rim"></i><i class="seat"></i><img src="../assets/${c[0]}.webp" alt="" width="192" height="192"></span><span class="txt"><span class="nm">${c[1]}</span><span class="pr">${c[2]}</span><span class="ch"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 9.200.4 1h9.200z"/></svg>${c[3]}</span></span></li>`).join("")}</ul></div>`;
+  $("#ctx").innerHTML = `<div class="frame desk">${site("light")}</div><div class="frame desk">${site("dark")}</div><div class="phones">${site("light", 1)}${site("dark", 1)}</div>`;
+
+  for (const host of document.querySelectorAll(".mk")) {
+    const px = +host.dataset.px;
+    if (px) host.style.setProperty("--s", px + "px");
+    if ("fit" in host.dataset) continue;
+    host.append(drawMark(host.dataset.form || formFor(px)));
+  }
+  /* The dot of the i is sized in em, so it takes whichever form its real pixel size calls for. */
+  const fit = () => document.querySelectorAll("[data-fit]").forEach((host) => { const f = formFor(host.clientWidth); if (host.dataset.fit !== f) { host.dataset.fit = f; host.replaceChildren(drawMark(f)); } });
+  fit();
+  addEventListener("resize", fit);
+
+  /* ── Construction: the same params, drawn as the circles and lines they came from ── */
+  (() => {
+    const P = params.full, R = params.R, o = P.offset, pad = 34, w = box("full") + 2 * pad, svg = drawMark("full");
+    svg.setAttribute("viewBox", `${-R - pad} ${-R - pad} ${w} ${w}`);
+    const g = el("g", { class: "grid" }), circ = (cx, cy, r, cls = "") => g.append(el("circle", { cx, cy, r, class: cls })), k = Math.SQRT1_2;
+    const line = (u1, v1, u2, v2, cls = "") => g.append(el("line", { x1: (u1 - v1) * k, y1: (u1 + v1) * k, x2: (u2 - v2) * k, y2: (u2 + v2) * k, class: cls }));
+    g.append(el("rect", { x: -R, y: -R, width: 2 * R + o, height: 2 * R + o }));
+    circ(0, 0, R); circ(o, o, R); circ(0, 0, R + P.gap, "over");
+    circ(0, 0, P.rimOut); circ(P.rimShift * k, P.rimShift * k, P.rimIn);
+    line(-R - 30, 0, R + o * Math.SQRT2 + 30, 0, "over");
+    const far = R + o * Math.SQRT2 + 14;
+    for (const v of cutLines(P)) for (const e of [-1, 1]) line(Math.sqrt((R + P.gap) ** 2 - v * v), v + e * P.cut / 2, far, v + e * P.cut / 2);
+    svg.append(g);
+    $("#sheet").append(svg);
+    const b = $("#toggle");
+    b.onclick = () => { const on = $("#sheet").classList.toggle("show"); b.setAttribute("aria-pressed", on); b.textContent = on ? "Hide grid" : "Show grid"; };
+  })();
+
+  /* ── Hero: the coin is struck down onto its trace, and the trace draws out again as it lifts. ── */
+  (() => {
+    const calm = matchMedia("(prefers-reduced-motion: reduce)"), IDLE = 4000, DOWN = 480, UP = 920, STEP = 50, LOW = .1;
+    const [trace, coin] = $("#hero").querySelectorAll("path");
+    const bezier = (x1, y1, x2, y2) => (x) => { // solve the curve's t for x, then read y
+      let lo = 0, hi = 1, t = x; const at = (a, b, t) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+      for (let i = 0; i < 24; i++) { at(x1, x2, t) < x ? lo = t : hi = t; t = (lo + hi) / 2; }
+      return at(y1, y2, t);
+    };
+    const travel = bezier(.77, 0, .175, 1), settle = bezier(.23, 1, .32, 1);
+    let shown = 1, clock = 0, last = 0, raf = 0;
+    const paint = (lift) => { if (lift === shown) return; shown = lift; const m = buildMark("full", lift); trace.setAttribute("d", m.trace); coin.setAttribute("d", m.coin); };
+    const tick = (now) => {
+      clock += Math.min(STEP, last ? now - last : 0); last = now;
+      const t = clock - IDLE;
+      if (t >= DOWN + UP) clock = 0;
+      paint(t <= 0 || t >= DOWN + UP ? 1 : t < DOWN ? 1 - (1 - LOW) * travel(t / DOWN) : LOW + (1 - LOW) * settle((t - DOWN) / UP));
+      raf = requestAnimationFrame(tick);
+    };
+    const run = () => { cancelAnimationFrame(raf); last = 0; if (calm.matches || document.hidden) { clock = 0; paint(1); } else raf = requestAnimationFrame(tick); };
+    document.addEventListener("visibilitychange", run);
+    calm.addEventListener("change", run);
+    run();
+  })();
+})();
+</script>
+</body>
+</html>

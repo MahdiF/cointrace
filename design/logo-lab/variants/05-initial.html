@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cointrace logo: Initial</title>
+<meta name="theme-color" content="#eae3d6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%231f1c18' d='M12.745 4A7 7 0 1 0 12.745 12H7A4 4 0 0 1 7 4Z'/%3E%3Ccircle cx='12' cy='8' r='4' fill='%2378e9ff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap" rel="stylesheet">
+<!-- Initial. A coin has rolled out of the C along its own trace, and it is the o of the name.
+     The slot it leaves is exactly as tall as the lowercase, so the word runs on the coin's track. -->
+<style>
+  :root {
+    /* color */
+    --cyan: #78e9ff;
+    --putty: #eae3d6;
+    --ink: #1f1c18;
+    --ink-2: #5e564b;
+    --night: #22211f;
+    --chalk: #f5f1ea;
+    --chalk-2: #b3aca1;
+    --near-black: #12110f;
+    --paper: #fff;
+    --black: #000;
+    --rule: #d3c8b5;
+    --tile-light: #fbf8f2;
+    --wall-light: #cfc4af;
+    --wall-dark: #3a3834;
+    --strip-light: #dee1e6;
+    --strip-dark: #202124;
+    --tab-light: #fff;
+    --tab-dark: #35363a;
+    --tab-ink-light: #3c4043;
+    --tab-ink-dark: #dfe1e5;
+
+    /* type */
+    --sans: "Gabarito", "Avenir Next", system-ui, sans-serif;
+    --t-line: clamp(19px, 1.2vw + 14px, 26px);
+    --t-label: 16px;
+    --t-tab: 13px;
+
+    /* space */
+    --edge: clamp(20px, 5vw, 80px);
+    --sec: clamp(56px, 7vw, 104px);
+    --max: 1320px;
+    --hit: 44px;
+
+    /* specimen sizes */
+    --hero-h: 200px;
+    --word-w: min(100%, 940px);
+
+    /* motion */
+    --settle: cubic-bezier(0.23, 1, 0.32, 1);
+    --press: 160ms;
+
+    /* the mark's two colors, re-set by whatever ground it stands on */
+    --mk-c: var(--ink);
+    --mk-coin: var(--cyan);
+    color-scheme: light;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--putty); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { margin: 0; overflow-x: clip; background: var(--putty); color: var(--ink); font: 450 var(--t-label)/1.3 var(--sans); -webkit-font-smoothing: antialiased; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+  svg { display: block; flex: none; }
+  h2, h3, p { margin: 0; font-weight: 500; }
+
+  .mk-c { fill: var(--mk-c); }
+  .mk-coin { fill: var(--mk-coin); }
+  .on-dark { --mk-c: var(--chalk); }
+
+  .in { max-width: calc(var(--max) + 2 * var(--edge)); margin: 0 auto; padding: var(--sec) var(--edge) calc(var(--sec) * .35); }
+  .sec h2 { font-size: var(--t-label); color: var(--ink-2); margin-bottom: clamp(28px, 3vw, 44px); }
+  .lab { font-size: var(--t-label); color: var(--ink-2); }
+
+  /* 1 hero */
+  .hero { min-height: min(100svh, 820px); display: grid; place-content: center; justify-items: center; gap: clamp(48px, 7vw, 84px); padding: 72px var(--edge); text-align: center; }
+  .hero button { border-radius: 24px; transition: transform var(--press) var(--settle); }
+  .hero button:active { transform: scale(.97); }
+  .hero svg { height: var(--hero-h); width: auto; overflow: visible; }
+  .hero p { font-size: var(--t-line); line-height: 1.3; max-width: 26em; text-wrap: balance; }
+
+  /* 2 lockup */
+  .band { padding: clamp(72px, 10vw, 150px) var(--edge); display: grid; justify-items: center; }
+  .word { width: var(--word-w); }
+  .band svg { width: 100%; height: auto; }
+  .band.light { border-top: 1px solid var(--rule); }
+  .band.on-dark { background: var(--night); }
+  .band p { margin-top: clamp(40px, 5vw, 72px); color: var(--ink-2); }
+  .band.on-dark p { color: var(--chalk-2); }
+
+  /* 3 ladder */
+  .ladder { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; max-width: 900px; margin: 0 auto; }
+  .ladder > div { display: grid; justify-items: center; gap: 18px; }
+  .ladder svg { margin-bottom: var(--sink); transform: translateY(calc(var(--sink) * -1)); }
+
+  /* 4 favicon */
+  .strips { display: grid; gap: 20px; }
+  .strip { display: flex; align-items: flex-end; gap: 4px; height: 60px; padding: 8px 12px 0; border-radius: 12px; overflow: hidden; font-size: var(--t-tab); }
+  .strip.light { background: var(--strip-light); color: var(--tab-ink-light); }
+  .strip.dark { background: var(--strip-dark); color: var(--tab-ink-dark); --mk-c: var(--chalk); }
+  .tab { display: flex; align-items: center; gap: 9px; height: 52px; padding: 0 14px; border-radius: 10px 10px 0 0; width: 200px; min-width: 0; }
+  .strip.light .tab.on { background: var(--tab-light); }
+  .strip.dark .tab.on { background: var(--tab-dark); }
+  .tab span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .strips + .lab { margin-top: 18px; }
+
+  /* 5 app icon */
+  .homes { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+  .home { border-radius: 28px; padding: 56px 24px; display: flex; align-items: center; justify-content: center; gap: clamp(28px, 5vw, 64px); }
+  .home.light { background: var(--wall-light); }
+  .home.dark { background: var(--wall-dark); --mk-c: var(--chalk); }
+  .app { width: var(--s); height: var(--s); border-radius: 23%; background: var(--tile-light); display: grid; place-items: center; }
+  .home.dark .app { background: var(--near-black); }
+
+  /* 6 reversed */
+  .revs { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); }
+  .rev { --mk-coin: var(--mk-c); border-radius: 20px; padding: 60px 28px 44px; display: grid; justify-items: center; align-content: space-between; gap: 56px; }
+  .rev svg:first-child { height: 112px; width: auto; }
+  .rev svg:last-child { width: min(100%, 210px); height: auto; }
+  .rev.cy { background: var(--cyan); --mk-c: var(--paper); }
+  .rev.cy-ink { background: var(--cyan); --mk-c: var(--black); }
+  .rev.night { background: var(--near-black); --mk-c: var(--paper); }
+  .rev.paper { background: var(--paper); --mk-c: var(--black); }
+
+  /* 7 in context: Enamel's own header, tray and coin */
+  .ctxs { display: grid; gap: 20px; }
+  .phones { display: grid; gap: 20px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 390px)); justify-content: center; margin-top: 20px; }
+  .ctx {
+    --e-ground: #eae3d6; --e-ink: #1f1c18; --e-ink-2: #5e564b; --e-quiet: #857b6d; --e-cast: #cbbfa9; --e-well: #dcd2c0; --e-wall: #bfb29b; --e-up: #0a6643;
+    container-type: inline-size; background: var(--e-ground); color: var(--e-ink); --mk-c: var(--e-ink); border-radius: 18px; overflow: hidden; font-size: 17px; line-height: 1.25; font-variant-numeric: tabular-nums lining-nums;
+  }
+  .ctx.lt { box-shadow: 0 0 0 1px var(--rule); }
+  .ctx.dk { --e-ground: #22211f; --e-ink: #f5f1ea; --e-ink-2: #b3aca1; --e-quiet: #857f76; --e-cast: #0e0d0c; --e-well: #161514; --e-wall: #0a0a09; }
+  .bar { display: grid; grid-template: "brand tools" 56px "slot slot" 60px / 1fr auto; align-items: center; padding: 0 14px 4px; }
+  .brand { grid-area: brand; }
+  .tools { grid-area: tools; display: flex; margin-right: -11px; }
+  .tools i { width: var(--hit); height: var(--hit); display: grid; place-items: center; }
+  .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .slot { grid-area: slot; display: flex; align-items: center; gap: 10px; height: 46px; padding-left: 15px; border-radius: 23px; background: var(--e-well); box-shadow: inset 2px 2px 0 var(--e-wall); color: var(--e-ink-2); font-weight: 500; }
+  .tray { list-style: none; margin: 0; padding: 18px 14px 34px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 30px; text-align: center; --d: 88px; }
+  @container (min-width: 700px) {
+    .bar { grid-template: "brand slot tools" 84px / 1fr minmax(220px, 320px) 1fr; padding: 0 32px; }
+    .tools { justify-self: end; }
+    .tray { grid-template-columns: repeat(6, minmax(0, 1fr)); padding: 14px 32px 44px; --d: clamp(84px, 11cqw, 150px); }
+  }
+  .k { --w: round(calc(var(--d) * .054), 1px); --D: calc(var(--d) + 2 * var(--w)); --o: calc(var(--d) * .068); --rim: var(--rim-l);
+    --hi: color-mix(in oklab, var(--rim) 48%, #fff); --lo: color-mix(in oklab, var(--rim) 66%, #000); --deep: color-mix(in oklab, var(--rim) 42%, #000);
+    position: relative; display: block; width: var(--D); height: var(--D); margin: 0 auto calc(var(--o) + 10px); }
+  .dk .k { --rim: var(--rim-d); }
+  .k i, .rim::after { position: absolute; inset: 0; border-radius: 50%; }
+  .k .trace { background: var(--e-cast); transform: translate(var(--o), var(--o)); }
+  .k .side { background: repeating-conic-gradient(var(--deep) 0 1.7deg, var(--lo) 2.1deg 3.6deg, var(--deep) 4deg); transform: translate(calc(var(--d) * .016), calc(var(--d) * .022)); }
+  .k .rim { background: conic-gradient(from 315deg, var(--hi), var(--rim) 55deg, var(--lo) 125deg, var(--rim) 178deg, var(--lo) 225deg, var(--rim) 300deg, var(--hi)); }
+  .rim::after { content: ""; background: repeating-conic-gradient(color-mix(in srgb, var(--deep) 50%, transparent) 0 1.5deg, transparent 1.9deg 3.6deg, color-mix(in srgb, var(--deep) 50%, transparent) 4deg);
+    -webkit-mask: radial-gradient(closest-side, transparent calc(100% - var(--w) * .46), #000 calc(100% - var(--w) * .46 + .6px)); mask: radial-gradient(closest-side, transparent calc(100% - var(--w) * .46), #000 calc(100% - var(--w) * .46 + .6px)); }
+  .k .seat { inset: calc(var(--w) - max(1px, var(--d) * .011)); background: linear-gradient(135deg, var(--deep) 30%, var(--lo) 70%); }
+  .k img { position: absolute; inset: var(--w); width: var(--d); height: var(--d); border-radius: 50%; display: block; }
+  .tray b { display: block; font-weight: 650; }
+  .tray span { display: block; }
+  .tray small { display: block; font-size: 15px; color: var(--e-ink-2); }
+  @media (max-width: 760px) { .ctxs { display: none; } .phones { margin-top: 0; } }
+
+  /* 8 construction */
+  .build { display: grid; justify-items: center; gap: 48px; }
+  .plan { width: min(100%, 1080px); }
+  .build svg { width: 100%; height: auto; overflow: visible; }
+  .grid { fill: none; stroke: var(--ink); stroke-width: 1; opacity: 0; }
+  .grid * { vector-effect: non-scaling-stroke; }
+  .grid .soft { stroke-dasharray: 2 4; }
+  .build.show .grid { opacity: 1; }
+  .build.show { --mk-c: color-mix(in srgb, var(--ink) 20%, var(--putty)); }
+  .toggle { min-height: var(--hit); padding: 0 22px; border-radius: 22px; background: var(--ink); color: var(--chalk); font-weight: 600; transition: transform var(--press) var(--settle); }
+  .toggle:active { transform: scale(.97); }
+  .foot { height: 72px; }
+  @media (prefers-reduced-motion: reduce) { .hero button, .toggle { transition: none; } }
+</style>
+</head>
+<body>
+
+<section class="hero" aria-label="Mark">
+  <button type="button" id="hero" aria-label="Roll the coin"></button>
+  <p>The coin rolls out of the C and becomes the o. One radius draws them both.</p>
+</section>
+
+<section aria-label="Lockup">
+  <div class="band light"><div class="word" data-word="word"></div><p>Slot height equals x-height</p></div>
+  <div class="band on-dark"><div class="word" data-word="word"></div><p>Coin gap: quarter radius</p></div>
+</section>
+
+<section class="sec"><div class="in">
+  <h2>Size ladder</h2>
+  <div class="ladder" id="ladder"></div>
+</div></section>
+
+<section class="sec"><div class="in">
+  <h2>Favicon</h2>
+  <div class="strips" id="strips"></div>
+  <p class="lab" id="thin"></p>
+</div></section>
+
+<section class="sec"><div class="in">
+  <h2>App icon</h2>
+  <div class="homes" id="homes"></div>
+</div></section>
+
+<section class="sec"><div class="in">
+  <h2>One color, rolled clear</h2>
+  <div class="revs" id="revs"></div>
+</div></section>
+
+<section class="sec"><div class="in">
+  <h2>In Enamel</h2>
+  <div class="ctxs"><div class="ctx lt"></div><div class="ctx dk"></div></div>
+  <div class="phones"><div class="ctx lt"></div><div class="ctx dk"></div></div>
+</div></section>
+
+<section class="sec"><div class="in">
+  <h2>Construction</h2>
+  <div class="build" id="build"><div class="plan" data-word="grid"></div>
+    <button class="toggle" id="toggle" type="button" aria-pressed="false">Show grid</button></div>
+</div></section>
+<div class="foot"></div>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ── The mark. Everything is a multiple of one radius: the coin's. ── */
+  const params = {
+    r: 258,          // THE radius, in font units: Gabarito ExtraBold's own o. The coin, the C's bite, the lowercase c
+    body: 2,         // C outer radius, in r. 2 makes the C's wall exactly one r thick
+    seat: Math.sqrt(3), // coin center, in r. At √3 the C's two tips touch the coin at its top and bottom
+    home: 0,         // coin center when it fills the bite (where the hero's roll starts)
+    clear: 2.86,     // coin center in one color, in r: rolled fully out, so ground alone separates it
+    small: 3 / 8,    // the one other radius, in r: the i's dot and the lowercase c's bite
+    gap: 1 / 4,      // coin to i, in r
+    baseline: 245,   // baseline below the slot's center line: the slot is the x-height, overshoot included
+    stem: 163,       // i stem, Gabarito ExtraBold's
+    xh: 490,         // x-height of flat letters
+    pair: { in: 94, nt: 52, tr: 76, ra: 34, ac: 54, ce: 46 }, // ink to ink, by eye, in font units
+    drawn: {         // small sizes drawn on whole pixels: [C radius, coin radius, coin center from C center]
+      16: [7, 4, 5],  // the bite grows, so the coin keeps its color; walls 3px
+      24: [10, 5, 9],
+      32: [14, 7, 11],
+    },
+    icon: .66,       // mark width on an app tile
+    iconShift: .012, // nudge right: the C is the heavy side
+  };
+
+  /* Gabarito ExtraBold outlines, [left ink, right ink, path]; i and c are drawn from the radius below */
+  const GLYPHS = {
+    n: [48, 514, "M356 503Q405 503 436 486Q467 469 484 440.5Q501 412 507.5 376Q514 340 514 301V0H352V282Q352 320 340 332Q328 344 305 344Q288 344 269 337.5Q250 331 231.5 318.5Q213 306 195 289L160 370H210V0H48V490H168L200 389L141 395Q166 423 199.5 447.5Q233 472 272.5 487.5Q312 503 356 503Z"],
+    t: [18, 367, "M280 -8Q193 -8 143.5 33Q94 74 94 169V484L92 490L126 609H256V213Q256 177 272.5 162Q289 147 316 147Q331 147 344.5 150Q358 153 367 156V4Q348 -2 327 -5Q306 -8 280 -8ZM18 340V490H367V340Z"],
+    r: [48, 358, "M168 490 210 353V0H48V490ZM172 258 146 269V397L156 408Q168 426 191.5 448Q215 470 245.5 486.5Q276 503 309 503Q325 503 338 500.5Q351 498 358 493V345H325Q263 345 224.5 324.5Q186 304 172 258Z"],
+    a: [19, 474, "M196 -13Q144 -13 104 7.5Q64 28 41.5 65.5Q19 103 19 151Q19 203 43.5 239.5Q68 276 108.5 295.5Q149 315 198 315Q271 315 317 281.5Q363 248 377 183L311 198V309Q311 334 293 352Q275 370 237 370Q210 370 175 363Q140 356 101 337L55 452Q99 474 152 488.5Q205 503 262 503Q331 503 378.5 478Q426 453 450 407.5Q474 362 474 300V0H338L307 97L377 119Q362 58 317.5 22.5Q273 -13 196 -13ZM251 97Q279 97 296 112Q313 127 313 151Q313 174 296 189Q279 204 251 204Q221 204 204.5 189Q188 174 188 151Q188 127 204.5 112Q221 97 251 97Z"],
+    e: [19, 513, "M266 -9Q192 -9 136.5 22Q81 53 50 110Q19 167 19 245Q19 320 50 378Q81 436 136.5 469.5Q192 503 266 503Q343 503 398 468Q453 433 483 375.5Q513 318 513 247Q513 231 512 218Q511 205 509 197H140V307H384L370 271Q370 318 345 348Q320 378 268 378Q220 378 192 350Q164 322 164 275V220Q164 169 194 141.5Q224 114 278 114Q321 114 346.5 130.5Q372 147 389 173L497 115Q466 58 406 24.5Q346 -9 266 -9Z"],
+  };
+
+  const n = (v) => +v.toFixed(3);
+  /* a disc of radius R, bitten by a circle of radius r that then leaves to the right */
+  function cShape(R, r, cx = 0, cy = 0) {
+    const tip = Math.sqrt(R * R - r * r);
+    return `M${n(cx + tip)} ${n(cy - r)}A${n(R)} ${n(R)} 0 1 0 ${n(cx + tip)} ${n(cy + r)}H${n(cx)}A${n(r)} ${n(r)} 0 0 1 ${n(cx)} ${n(cy - r)}Z`;
+  }
+  const dot = (cls, x, y, r) => `<circle class="${cls}" cx="${n(x)}" cy="${n(y)}" r="${n(r)}"/>`;
+  /* the C and its coin, in any unit */
+  const pairOf = (R, r, x, cx, cy) => dot("mk-coin", cx + x, cy, r) + `<path class="mk-c" d="${cShape(R, r, cx, cy)}"/>`;
+
+  /* THE builder. kind: "seated" | "rolled" | "home" (the C and coin), "word" | "word-rolled" | "grid" (the name) */
+  function build(kind, { px = 0, square = false } = {}) {
+    const p = params, a11y = `role="img" aria-label="Cointrace"`;
+    if (px) { // boxed at a real pixel size
+      const u = px / (p.body + p.seat + 1), d = p.drawn[px] || [p.body * u, u, p.seat * u];
+      return `<svg ${a11y} width="${px}" height="${px}" viewBox="0 0 ${px} ${px}">${pairOf(d[0], d[1], d[2], d[0], px / 2)}</svg>`;
+    }
+    const r = p.r, R = p.body * r, x = (/rolled/.test(kind) ? p.clear : kind === "home" ? p.home : p.seat) * r;
+    if (/^(seated|rolled|home)$/.test(kind)) {
+      const w = R + (kind === "rolled" ? p.clear : p.seat) * r + r;
+      if (square) { const s = w / p.icon; return `<svg ${a11y} width="100%" height="100%" viewBox="${n(-R - (s - w) / 2 - s * p.iconShift)} ${n(-s / 2)} ${n(s)} ${n(s)}">${pairOf(R, r, x, 0, 0)}</svg>`; }
+      return `<svg ${a11y} viewBox="${n(-R)} ${n(-R)} ${n(w)} ${n(2 * R)}">${pairOf(R, r, x, 0, 0)}</svg>`;
+    }
+    const sm = p.small * r, base = p.baseline;
+    let ink = x + r + p.gap * r, out = pairOf(R, r, x, 0, 0), guide = "";
+    const iX = ink + p.stem / 2;
+    out += `<path class="mk-c" d="M${n(ink)} ${n(base - p.xh)}h${p.stem}v${p.xh}h${-p.stem}z"/>` + dot("mk-c", iX, -R + sm, sm);
+    guide += dot("", iX, -R + sm, sm);
+    ink += p.stem;
+    let prev = "i";
+    for (const ch of "ntrace") {
+      ink += p.pair[prev + ch]; prev = ch;
+      if (ch === "c") {
+        out += `<path class="mk-c" d="${cShape(r, sm, ink + r)}"/>`;
+        guide += dot("", ink + r, 0, r) + dot("", ink + r, 0, sm);
+        ink += r + Math.sqrt(r * r - sm * sm);
+      } else {
+        const [l, right, d] = GLYPHS[ch];
+        out += `<path class="mk-c" transform="translate(${n(ink - l)} ${base}) scale(1 -1)" d="${d}"/>`;
+        ink += right - l;
+      }
+    }
+    if (kind === "grid") {
+      const tip = Math.sqrt(R * R - r * r), L = -R - r * .5, E = ink + r * .5;
+      out += `<g class="grid">${dot("", 0, 0, R)}${dot("", 0, 0, r)}${dot("", x, 0, r)}${guide}
+        <path d="M${n(L)} ${-r}H${n(E)}M${n(L)} ${r}H${n(E)}"/><path class="soft" d="M${n(L)} ${-R}H${n(E)}M${n(L)} ${R}H${n(E)}M${n(L)} 0H${n(E)}M0 ${-R * 1.12}V${R * 1.12}M${n(tip)} ${-R * 1.12}V${R * 1.12}"/></g>`;
+    }
+    return `<svg ${a11y} viewBox="${n(-R)} ${n(-R)} ${n(ink + R)} ${n(2 * R)}" data-ratio="${n((ink + R) / (2 * R))}">${out}</svg>`;
+  }
+
+  const $ = (s) => document.querySelector(s), all = (s) => document.querySelectorAll(s);
+
+  /* ── Specimens ── */
+  all("[data-word]").forEach((e) => { e.innerHTML = build(e.dataset.word === "grid" ? "grid" : "word"); });
+  $("#ladder").innerHTML = [128, 64, 32, 24, 16].map((s) => {
+    const R = (params.drawn[s] || [params.body * s / (params.body + params.seat + 1)])[0]; // every C stands on the same line
+    return `<div style="--sink:${n(R - s / 2)}px">${build("seated", { px: s })}<span class="lab">${s}</span></div>`;
+  }).join("");
+  $("#strips").innerHTML = ["light", "dark"].map((t) => `<div class="strip ${t}">` +
+    `<div class="tab on">${build("seated", { px: 16 })}<span>Cointrace</span></div><div class="tab">${build("seated", { px: 32 })}<span>Cointrace</span></div></div>`).join("");
+  { const [R, r] = params.drawn[16]; $("#thin").textContent = `Thinnest: ${(Math.min(R - r, 2 * r) * devicePixelRatio).toFixed(1)} device px`; }
+  $("#homes").innerHTML = ["light", "dark"].map((t) => `<div class="home ${t}">` + [120, 60].map((s) => `<div class="app" style="--s:${s}px">${build("seated", { square: true })}</div>`).join("") + `</div>`).join("");
+  $("#revs").innerHTML = ["cy", "cy-ink", "night", "paper"].map((t) => `<div class="rev ${t}">${build("rolled")}${build("word-rolled")}</div>`).join("");
+
+  /* ── Enamel ── prices from the recognition lab's own snapshot */
+  const COINS = [
+    ["bitcoin", "Bitcoin", "$49,289", "−0.26%", "226 132 8", "254 153 37"],
+    ["ethereum", "Ethereum", "$1,575", "−0.04%", "90 117 224", "104 132 241"],
+    ["ripple", "XRP", "$0.8034", "−1.08%", "68 66 63", "130 128 124"],
+    ["solana", "Solana", "$60.07", "−1.41%", "144 57 244", "157 83 254"],
+    ["dogecoin", "Dogecoin", "$0.0492", "−1.46%", "179 150 42", "194 165 61"],
+    ["chainlink", "Chainlink", "$7.80", "−0.59%", "0 58 235", "57 116 255"],
+  ];
+  const IC = {
+    search: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.500 15.500 5 5"/>',
+    star: '<path d="M12 3.200l2.700 5.600 6.100.8-4.500 4.300 1.100 6.100-5.400-3-5.400 3 1.100-6.100L3.200 9.600l6.100-.8z"/>',
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/>',
+    moon: '<path d="M20 14.200A8.500 8.500 0 1 1 9.800 4a6.800 6.800 0 0 0 10.200 10.200z"/>',
+  };
+  const icon = (k) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[k]}</svg>`;
+  all(".ctx").forEach((e) => {
+    e.innerHTML = `<div class="bar"><div class="brand">${build("word")}</div><div class="slot">${icon("search")}Search</div><div class="tools"><i>${icon("star")}</i><i>${icon(e.classList.contains("dk") ? "moon" : "sun")}</i></div></div>` +
+      `<ul class="tray">` + COINS.map(([id, name, price, ch, l, d]) => `<li><span class="k" style="--rim-l:rgb(${l});--rim-d:rgb(${d})"><i class="trace"></i><i class="side"></i><i class="rim"></i><i class="seat"></i><img src="../assets/${id}.webp" alt="" width="192" height="192"></span><b>${name}</b><span>${price}</span><small>${ch}</small></li>`).join("") + `</ul>`;
+    const s = e.querySelector(".brand svg"); // the C stands 32px tall, so r is exactly 8px and the slot sits on whole pixels
+    s.setAttribute("height", 32); s.setAttribute("width", n(32 * s.dataset.ratio));
+  });
+
+  /* ── Construction toggle ── */
+  $("#toggle").addEventListener("click", (e) => {
+    const on = $("#build").classList.toggle("show");
+    e.currentTarget.setAttribute("aria-pressed", on); e.currentTarget.textContent = on ? "Hide grid" : "Show grid";
+  });
+
+  /* ── Hero: every few seconds the coin rolls home, then back out to its seat ── */
+  const hero = $("#hero"); hero.innerHTML = build("seated");
+  const coin = hero.querySelector(".mk-coin"), calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const bez = (x1, y1, x2, y2) => (x) => { // cubic-bezier(), solved by bisection
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    const f = (a, b, t) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+    let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; f(x1, x2, m) < x ? lo = m : hi = m; }
+    return f(y1, y2, (lo + hi) / 2);
+  };
+  const travel = bez(0.77, 0, 0.175, 1), settle = bez(0.23, 1, 0.32, 1);
+  const REST = 4000, MOVE = 1400, TURN = .5;
+  let t = 0, last = 0, raf = 0;
+  function paint() {
+    const q = (t - REST) / MOVE, { seat, home, r } = params;
+    const k = q <= 0 || q >= 1 ? 1 : q < TURN ? 1 - travel(q / TURN) : settle((q - TURN) / (1 - TURN));
+    coin.setAttribute("cx", n((home + (seat - home) * k) * r));
+  }
+  function step(now) {
+    t += Math.min(50, last ? now - last : 0); last = now;
+    if (t >= REST + MOVE) t = 0;
+    paint(); raf = requestAnimationFrame(step);
+  }
+  function run() { cancelAnimationFrame(raf); last = 0; if (calm.matches) { t = 0; paint(); } else if (!document.hidden) raf = requestAnimationFrame(step); }
+  hero.addEventListener("click", () => { if (!calm.matches && t < REST) t = REST; });
+  document.addEventListener("visibilitychange", run); calm.addEventListener("change", run);
+  paint(); run();
+})();
+</script>
+</body>
+</html>

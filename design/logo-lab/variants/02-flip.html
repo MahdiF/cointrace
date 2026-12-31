@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Flip · Cointrace logo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap" rel="stylesheet">
+<!-- Flip. A coin caught mid-turn: one face, one thick edge, and the flat cyan shape it has just swept through. -->
+<style>
+  :root {
+    /* brand */
+    --cyan: #78e9ff;
+    --putty: #eae3d6;
+    --ink: #1f1c18;
+    --ink-2: #5e564b;
+    --night: #22211f;
+    --bone: #f5f1ea;
+    --bone-2: #b3aca1;
+    --near-black: #0e0d0c;
+    --white: #ffffff;
+    --black: #000000;
+    --cast: #cbbfa9;
+    --line: #d3c8b5;
+
+    /* what the mark is drawn with; every context sets these two, the mark never does */
+    --front: var(--ink);
+    --trace: var(--cyan);
+
+    /* browser chrome */
+    --strip-light: #dee1e6;
+    --strip-light-on: #ffffff;
+    --strip-light-text: #3c4043;
+    --strip-dark: #202124;
+    --strip-dark-on: #3a3b3f;
+    --strip-dark-text: #e3e5e8;
+
+    /* type */
+    --sans: "Gabarito", "Avenir Next", "Nunito Sans", system-ui, sans-serif;
+    --t-label: 15px;
+    --t-line: clamp(19px, 1.5vw + 12px, 26px);
+    --t-lockup: clamp(48px, 7.4vw, 108px);
+
+    /* space */
+    --edge: clamp(20px, 4.4vw, 64px);
+    --max: 1328px;
+    --sect: clamp(64px, 8vw, 116px);
+    --pill: 72px;
+
+    /* motion */
+    --travel: cubic-bezier(0.77, 0, 0.175, 1);
+    --settle: cubic-bezier(0.23, 1, 0.32, 1);
+    --press: 160ms;
+  }
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--putty); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { margin: 0; overflow-x: clip; background: var(--putty); color: var(--ink); font: 450 17px/1.3 var(--sans); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; touch-action: manipulation; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 4px; }
+  .mk { display: block; overflow: visible; flex: none; }
+  .night { --front: var(--bone); background: var(--night); color: var(--bone); }
+
+  section { padding-top: var(--sect); }
+  .in { max-width: calc(var(--max) + 2 * var(--edge)); margin: 0 auto; padding: 0 var(--edge); }
+  h2 { margin: 0 0 24px; font-size: 20px; font-weight: 650; line-height: 1.1; letter-spacing: -.005em; }
+  .lb { display: block; font-size: var(--t-label); line-height: 1.2; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  .night .lb { color: var(--bone-2); }
+
+  /* 1. hero */
+  .hero { display: grid; justify-items: center; align-content: center; gap: 72px; min-height: min(86svh, 720px); padding: 72px var(--edge) 40px; }
+  .hero button { display: block; border-radius: 24px; transition: transform var(--press) var(--settle); }
+  .hero button:active { transform: scale(.97); }
+  .hero p { margin: 0; max-width: 26em; text-align: center; font-size: var(--t-line); font-weight: 500; line-height: 1.25; letter-spacing: -.005em; text-wrap: balance; }
+
+  /* 2. lockup. All in em, so the header at 25px and the specimen at 108px are one drawing.
+     Cap height is .681em. The mark's box is 1.28em and its middle sits on the middle of the caps. */
+  .lock { --mark: 1.28em; --cap-mid: .34em; --mark-gap: .22em; display: inline-flex; align-items: baseline; font-weight: 700; line-height: 1; white-space: nowrap; }
+  .lock .mk { position: relative; top: calc(var(--mark) / 2 - var(--cap-mid)); width: var(--mark); height: var(--mark); margin: calc(.84em - var(--mark)) var(--mark-gap) 0 -.03em; }
+  .wm { --track: -.012em; --dot: .2em; --dot-gap: .056em; --x-height: .489em; letter-spacing: var(--track); font-kerning: normal; }
+  .wm .i { position: relative; letter-spacing: -.02em; }
+  /* the dot of the i is the coin face-on: a true circle, a little larger than Gabarito's */
+  .wm .dot { position: absolute; left: .0268em; bottom: calc(.26em + var(--x-height) + var(--dot-gap)); width: var(--dot); height: var(--dot); border-radius: 50%; background: currentColor; }
+  .wm .i { display: inline-block; line-height: 1.2; }
+  .pair { display: grid; }
+  .pair > div { position: relative; display: grid; place-items: center; padding: clamp(72px, 9vw, 140px) var(--edge); }
+  .pair > div:first-child { border-top: 1px solid var(--line); }
+  @media (min-width: 1100px) {
+    .pair { grid-template-columns: 1fr 1fr; }
+    :root { --t-lockup: clamp(72px, 7vw, 104px); }
+  }
+  .pair .lb { position: absolute; left: var(--edge); bottom: 24px; }
+  .pair .lock { font-size: var(--t-lockup); }
+
+  /* 3. ladder */
+  .rungs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 36px clamp(28px, 8vw, 128px); }
+  .rung { display: grid; justify-items: center; gap: 18px; }
+  .rung.small-from { padding-left: clamp(28px, 8vw, 128px); border-left: 1px solid var(--line); }
+
+  @media (max-width: 699px) { .rungs { flex-wrap: nowrap; justify-content: space-between; gap: 12px; } .rung.small-from { padding-left: 14px; } }
+
+  /* 4. browser strips */
+  .strips { display: grid; gap: 20px; }
+  .strip { display: flex; align-items: flex-end; gap: 4px; padding: 10px 10px 0; border-radius: 12px; overflow: hidden; font: 400 12.5px/1 system-ui, sans-serif; }
+  .strip.light { background: var(--strip-light); color: var(--strip-light-text); --front: var(--ink); }
+  .strip.dark { background: var(--strip-dark); color: var(--strip-dark-text); --front: var(--bone); }
+  .tab { display: flex; align-items: center; gap: 9px; height: 36px; padding: 0 12px; min-width: 0; flex: 0 1 216px; border-radius: 9px 9px 0 0; }
+  .tab.big { height: 52px; gap: 12px; }
+  .tab span { flex: 1; overflow: hidden; white-space: nowrap; }
+  .tab .x { flex: none; width: 9px; height: 9px; opacity: .7; }
+  .strip.light .on { background: var(--strip-light-on); }
+  .strip.dark .on { background: var(--strip-dark-on); }
+  .nums { display: flex; flex-wrap: wrap; gap: 6px 28px; margin-top: 18px; }
+  @media (max-width: 699px) { .tab { flex: 1 1 0; padding: 0 9px; } .tab .x { display: none; } }
+
+  /* 5, 6. tiles */
+  .panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 20px; }
+  .wall { display: flex; justify-content: center; align-items: flex-end; gap: clamp(32px, 5vw, 64px); padding: 56px 20px 40px; border-radius: 20px; background: var(--cast); }
+  .wall.late { background: var(--near-black); color: var(--bone); }
+  .app { display: grid; justify-items: center; gap: 12px; font-size: 14px; font-weight: 500; line-height: 1; }
+  .tile { --fill: .66; display: grid; place-items: center; width: var(--s); height: var(--s); border-radius: calc(var(--s) * .225); background: var(--putty); }
+  .late .tile { --front: var(--bone); background: var(--night); }
+  .tile .mk { width: calc(var(--s) * var(--fill)); height: calc(var(--s) * var(--fill)); }
+  .rev { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 20px; }
+  .rev > div > .sw { display: grid; place-items: center; height: 260px; border-radius: 20px; margin-bottom: 12px; }
+  .rev .mk { width: 128px; height: 128px; }
+  .sw.a { background: var(--cyan); --front: var(--white); --trace: var(--white); }
+  .sw.b { background: var(--near-black); --front: var(--white); --trace: var(--white); }
+  .sw.c { background: var(--white); --front: var(--black); --trace: var(--black); }
+  .sw.d { background: var(--cyan); --front: var(--ink); --trace: var(--ink); }
+
+  /* 7. Enamel, copied closely: its header and its coins at true scale */
+  .ctx {
+    --ground: #eae3d6; --c-ink: #1f1c18; --c-ink-2: #5e564b; --c-cast: #cbbfa9; --well: #dcd2c0; --well-wall: #bfb29b; --front: var(--ink);
+    --d: 150px; --cap-gap: 12px; --pad: 32px; --bar: 84px;
+    container-type: inline-size; background: var(--ground); color: var(--c-ink); font: 450 18px/1.25 var(--sans); font-variant-numeric: tabular-nums lining-nums;
+  }
+  .ctx.late { --ground: #22211f; --c-ink: #f5f1ea; --c-ink-2: #b3aca1; --c-cast: #0e0d0c; --well: #161514; --well-wall: #0a0a09; --front: var(--bone); }
+  .desk { border-block: 1px solid var(--line); }
+  .desk.late { border-color: transparent; }
+  .bar-in { display: grid; grid-template: "brand slot tools" var(--bar) / 1fr minmax(220px, 320px) 1fr; align-items: center; max-width: calc(var(--max) + 2 * var(--pad)); margin: 0 auto; padding: 0 var(--pad); }
+  .bar-in .lock { grid-area: brand; font-size: 25px; }
+  .slot { grid-area: slot; position: relative; display: flex; align-items: center; height: 46px; padding-left: 47px; border-radius: 23px; background: var(--well); color: var(--c-ink-2); box-shadow: inset 2px 2px 0 var(--well-wall); font-size: 17px; font-weight: 500; }
+  .slot .ic { position: absolute; left: 15px; }
+  .tools { grid-area: tools; justify-self: end; display: flex; align-items: center; margin-right: -11px; }
+  .tools span { display: grid; place-items: center; width: 44px; height: 44px; }
+  .ic { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tray { list-style: none; margin: 0 auto; padding: 14px var(--pad) 48px; max-width: calc(var(--max) + 2 * var(--pad)); display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 30px; }
+  .cell { --w: round(calc(var(--d) * .054), 1px); --D: calc(var(--d) + 2 * var(--w)); --o: calc(var(--d) * .068); text-align: center; min-width: 0; }
+  .cell b, .cell i { display: block; font-style: normal; white-space: nowrap; }
+  .cell b { margin-top: calc(var(--o) + var(--cap-gap)); font-size: 20px; font-weight: 650; line-height: 1.12; padding-bottom: 2px; }
+  .cell i { font-size: 20px; }
+  .cell i + i { font-size: 16px; color: var(--c-ink-2); }
+  .k { position: relative; display: block; width: var(--D); height: var(--D); margin: 0 auto; --rim: var(--rl); --hi: color-mix(in oklab, var(--rim) 48%, #fff); --lo: color-mix(in oklab, var(--rim) 66%, #000); --deep: color-mix(in oklab, var(--rim) 42%, #000); }
+  .late .k { --rim: var(--rd); }
+  .k > *, .k .rim::after { position: absolute; inset: 0; border-radius: 50%; }
+  .k .cast { background: var(--c-cast); transform: translate(var(--o), var(--o)); }
+  .k .side { background: repeating-conic-gradient(var(--deep) 0 1.7deg, var(--lo) 2.1deg 3.6deg, var(--deep) 4deg); transform: translate(calc(var(--d) * .016), calc(var(--d) * .022)); }
+  .k .rim { background: conic-gradient(from 315deg, var(--hi), var(--rim) 55deg, var(--lo) 125deg, var(--rim) 178deg, var(--lo) 225deg, var(--rim) 300deg, var(--hi)); }
+  .k .rim::after { content: ""; background: repeating-conic-gradient(color-mix(in srgb, var(--deep) 50%, transparent) 0 1.5deg, transparent 1.9deg 3.6deg, color-mix(in srgb, var(--deep) 50%, transparent) 4deg); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - var(--w) * .46), #000 calc(100% - var(--w) * .46 + .6px)); mask: radial-gradient(closest-side, transparent calc(100% - var(--w) * .46), #000 calc(100% - var(--w) * .46 + .6px)); }
+  .k .seat { inset: calc(var(--w) - max(1px, var(--d) * .011)); background: linear-gradient(135deg, var(--deep) 30%, var(--lo) 70%); }
+  .k img { inset: var(--w); width: var(--d); height: var(--d); }
+  .cell.more { display: none; }
+  @container (max-width: 1159px) { .cell { --d: 116px; } }
+  @container (max-width: 879px) { .cell { --d: 92px; } .cell b, .cell i { font-size: 17px; } .cell i + i { font-size: 15px; } }
+  @container (max-width: 699px) {
+    .bar-in { --pad: 14px; grid-template: "brand tools" 56px "slot slot" 60px / 1fr auto; padding-bottom: 4px; }
+    .tray { --pad: 14px; padding-top: 18px; }
+    .cell { grid-column: span 2; --d: 88px; --cap-gap: 9px; }
+    .cell:nth-child(-n+2) { grid-column: span 3; --d: 132px; }
+    .cell:nth-child(-n+2) b, .cell:nth-child(-n+2) i:not(i + i) { font-size: 20px; }
+    .cell.more { display: block; }
+  }
+  .phones { display: flex; justify-content: center; flex-wrap: wrap; gap: 32px; padding: 56px 0 0; }
+  .phone { width: 390px; border-radius: 36px; overflow: hidden; border: 1px solid var(--line); }
+  .phone.late { border-color: transparent; }
+  @media (max-width: 699px) { .desk { display: none; } .phones { padding: 0; gap: 0; } .phone { width: 100%; border-radius: 0; border-inline: 0; } }
+
+  /* 8. construction */
+  .build { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); gap: 56px 20px; }
+  .build figure { margin: 0; display: grid; justify-items: center; gap: 24px; }
+  .build .mk { width: min(360px, 72vw); height: min(360px, 72vw); }
+  .build .mk path, .build .mk ellipse.f { transition: fill-opacity 180ms var(--settle); }
+  .grid { opacity: 0; transition: opacity 180ms var(--settle); fill: none; stroke: var(--ink); stroke-width: 1; }
+  .grid * { vector-effect: non-scaling-stroke; }
+  .grid .pt { fill: var(--ink); stroke: none; }
+  .grid .dash { stroke-dasharray: 3 4; }
+  .shown .grid { opacity: 1; }
+  .shown .body { fill-opacity: .2; }
+  .head { display: flex; align-items: center; justify-content: space-between; gap: 20px; margin-bottom: 40px; }
+  .head h2 { margin: 0; }
+  .toggle { min-height: 48px; min-width: 128px; padding: 0 22px; border-radius: 24px; background: var(--ink); color: var(--bone); font-weight: 600; transition: transform var(--press) var(--settle); }
+  .toggle:active { transform: scale(.97); }
+  footer { height: calc(var(--pill) + 80px); }
+
+  @media (prefers-reduced-motion: reduce) { .hero button, .toggle, .grid, .build .mk .body { transition: none; } .hero button:active, .toggle:active { transform: none; } }
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <button type="button" id="hero" aria-label="Flip the coin"></button>
+  <p>A coin caught mid-flip; the cyan is the path it just turned through.</p>
+</div>
+
+<section style="padding-top:0" aria-label="Lockup"><div class="pair">
+  <div><span data-lock></span><span class="lb">Tracking −0.012 em</span></div>
+  <div class="night"><span data-lock></span><span class="lb">Dot: coin face-on</span></div>
+</div></section>
+
+<section><div class="in">
+  <h2>Sizes</h2>
+  <div class="rungs" id="rungs"></div>
+</div></section>
+
+<section><div class="in">
+  <h2>Browser</h2>
+  <div class="strips" id="strips"></div>
+  <div class="nums"><span class="lb" id="n16"></span><span class="lb" id="n32"></span></div>
+</div></section>
+
+<section><div class="in">
+  <h2>App icon</h2>
+  <div class="panels">
+    <div class="wall"><div class="app"><div class="tile" style="--s:120px" data-mark="full"></div>120 px</div><div class="app"><div class="tile" style="--s:60px" data-mark="full"></div>60 px</div></div>
+    <div class="wall late"><div class="app"><div class="tile" style="--s:120px" data-mark="full"></div>120 px</div><div class="app"><div class="tile" style="--s:60px" data-mark="full"></div>60 px</div></div>
+  </div>
+</div></section>
+
+<section><div class="in">
+  <h2>One color</h2>
+  <div class="rev">
+    <div><div class="sw a" data-mark="full"></div><span class="lb">White on cyan</span></div>
+    <div><div class="sw b" data-mark="full"></div><span class="lb">White on near-black</span></div>
+    <div><div class="sw c" data-mark="full"></div><span class="lb">Black on white</span></div>
+    <div><div class="sw d" data-mark="full"></div><span class="lb">Ink on cyan</span></div>
+  </div>
+</div></section>
+
+<section>
+  <div class="in"><h2>In Enamel</h2></div>
+  <div class="ctx desk" data-ctx></div>
+  <div class="ctx desk late" data-ctx></div>
+  <div class="phones"><div class="ctx phone" data-ctx></div><div class="ctx phone late" data-ctx></div></div>
+</section>
+
+<section id="build"><div class="in">
+  <div class="head"><h2>Construction</h2><button class="toggle" type="button" id="toggle" aria-pressed="false">Show grid</button></div>
+  <div class="build">
+    <figure><div data-grid="full"></div><span class="lb">32 px and up</span></figure>
+    <figure><div data-grid="small"></div><span class="lb">Below 32 px</span></figure>
+  </div>
+</div></section>
+<footer></footer>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ── The mark ──────────────────────────────────────────────────────────────
+     A 100-unit box. The coin turns about its own long axis; u runs along that axis, v across it.
+     Every edge is an arc of an ellipse or a straight flank, so the kept files are pure geometry. */
+  const params = {
+    full: {            // 32px and up: face, edge, trace
+      x: 52.2,         // where the turning axis crosses the box, across
+      y: 56.8,         // and down
+      tilt: -47,       // degrees: the turning axis against the horizontal
+      R: 41.5,         // the coin's true radius
+      turn: 63,        // degrees turned away from face-on; the face's short radius is R·cos(turn)
+      thick: 14,       // the coin's true thickness; what shows is thick·sin(turn)
+      lift: 16,        // how far the coin has risen off the axis
+      slit: 4.8,       // the gap between face and edge (0 = one solid coin)
+      gap: 6,          // the gap between coin and trace
+      from: 45,        // degrees: the turn it is coming from, the trace's outer edge
+      swing: -38,      // degrees: how much the axis itself has swung since then
+      su: 13.8,        // center of that earlier position, along the axis
+      sv: 7,           // and across it
+      sR: 41.5,        // its radius: the same coin
+      trace: 1,        // how much of the trace is out, 0 to 1 (the hero's motion only)
+    },
+    small: {           // below 32px: two shapes, one gap. The edge survives as the coin's squared shoulders
+      x: 49.7,         // turning axis, across
+      y: 54.3,         // and down
+      tilt: -47,       // the same lean as the full form
+      R: 39,           // a little smaller, to pay for the wider gap
+      turn: 66,        // degrees from face-on
+      thick: 16.7,     // thicker than the full form: it has to show in the outline alone
+      lift: 16.7,      // rise off the axis
+      slit: 0,         // no inner gap: it would be under 1px
+      gap: 10,         // about 1.5px at 16
+      from: 36,        // an earlier, rounder position: a fuller trace
+      swing: -37,      // degrees the axis has swung
+      su: 11.1,        // earlier center, along the axis
+      sv: 11.1,        // and across it
+      sR: 39,          // the same coin
+      trace: 1,        // fully out
+    },
+    smallBelow: 32,    // px: the size at which the small form takes over
+  };
+  const motion = {
+    idle: 4200,        // ms held on the still form
+    length: 1400,      // ms for the one turn
+    hop: 6,            // units the coin rises at the top of the turn
+    drawIn: .3,        // share of the turn in which the old trace closes
+    drawOut: .52,      // point in the turn at which the new trace opens
+    maxStep: 50,       // ms: clamp on any one frame
+  };
+
+  const RAD = Math.PI / 180, r2 = (n) => +n.toFixed(2);
+  let count = 0;
+
+  function geometry(p) {
+    const R = p.R, b = Math.max(.5, R * Math.abs(Math.cos(p.turn * RAD))), e = p.thick * Math.sin(p.turn * RAD);
+    const face = -p.lift - e / 2, back = -p.lift + e / 2;
+    const mix = (a, z) => a + (z - a) * p.trace;
+    return {
+      R, b, e, face, back, top: Math.min(face, back), bot: Math.max(face, back), A: R + p.gap, B: b + p.gap,
+      was: { R: mix(R, p.sR), b: mix(b, p.sR * Math.cos(p.from * RAD)), u: mix(0, p.su), v: mix(-p.lift, p.sv), a: mix(0, p.swing) },
+    };
+  }
+
+  /* The trace: the earlier coin, minus the present coin grown by one gap. */
+  function tracePath(g) {
+    const { A, B, bot, top, was } = g, c = Math.cos(was.a * RAD), s = Math.sin(was.a * RAD);
+    const at = (w) => { const k = Math.sign(w), m = Math.abs(w); return m <= 1 ? [k * A * Math.sin(m * Math.PI / 2), bot + B * Math.cos(m * Math.PI / 2)] : [k * A, bot - (m - 1) * (bot - top)]; };
+    const loc = ([u, v]) => { u -= was.u; v -= was.v; return [(u * c + v * s) / was.R, (-u * s + v * c) / was.b]; };
+    const inside = (w) => { const [x, y] = loc(at(w)); return x * x + y * y < 1; };
+    let run = null, cur = null;
+    for (let i = -100; i <= 100; i++) {
+      const w = i / 50;
+      if (!inside(w)) { cur = null; continue; }
+      if (!cur) cur = [w, w];
+      cur[1] = w;
+      if (!run || cur[1] - cur[0] >= run[1] - run[0]) run = cur;
+    }
+    if (!run) return "";
+    const refine = (i, o) => { for (let n = 0; n < 24; n++) { const m = (i + o) / 2; if (inside(m)) i = m; else o = m; } return i; };
+    const wl = refine(run[0], run[0] - .02), wr = refine(run[1], run[1] + .02), l = at(wl), r = at(wr);
+    const ang = (q) => { const [x, y] = loc(q); return Math.atan2(y, x); };
+    const span = (ang(l) - ang(r) + 4 * Math.PI) % (2 * Math.PI);
+    const L = l.map(r2).join(" "), Q = r.map(r2).join(" ");
+    return `M${L}${wl < -1 ? `L${r2(-A)} ${r2(bot)}` : ""}A${r2(A)} ${r2(B)} 0 0 0 ${wr > 1 ? `${r2(A)} ${r2(bot)}L` : ""}${Q}A${r2(was.R)} ${r2(was.b)} ${r2(was.a)} ${span > Math.PI ? 1 : 0} 1 ${L}Z`;
+  }
+
+  /* The coin: one solid, or a face and an edge with a slit of ground between them. */
+  function coinPaths(g, slit) {
+    const { R, b, top, bot, face, back, e } = g;
+    if (!slit) return [`M${r2(-R)} ${r2(top)}A${r2(R)} ${r2(b)} 0 0 1 ${r2(R)} ${r2(top)}V${r2(bot)}A${r2(R)} ${r2(b)} 0 0 1 ${r2(-R)} ${r2(bot)}Z`];
+    const out = [`M${r2(-R)} ${r2(face)}A${r2(R)} ${r2(b)} 0 1 1 ${r2(R)} ${r2(face)}A${r2(R)} ${r2(b)} 0 1 1 ${r2(-R)} ${r2(face)}Z`];
+    const d = e < 0 ? -1 : 1, E = Math.abs(e), GA = R + slit, GB = b + slit;
+    if (E <= slit + .05) return out;
+    const inner = (u) => GB * Math.sqrt(Math.max(0, 1 - (u / GA) ** 2)), outer = (u) => E + b * Math.sqrt(Math.max(0, 1 - (u / R) ** 2));
+    let u = R;
+    if (outer(R) < inner(R)) { let lo = 0, hi = R; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; if (outer(m) > inner(m)) lo = m; else hi = m; } u = lo; }
+    const vi = r2(face + d * inner(u)), vo = r2(u === R ? back : face + d * inner(u)), n = d > 0 ? 0 : 1;
+    out.push(`M${r2(-u)} ${vi}A${r2(GA)} ${r2(GB)} 0 0 ${n} ${r2(u)} ${vi}V${vo}A${r2(R)} ${r2(b)} 0 0 ${1 - n} ${r2(-u)} ${vo}Z`);
+    return out;
+  }
+
+  function gridLines(p, g) {
+    const el = (u, v, a, b, rot = 0, cls = "") => `<ellipse class="${cls}" cx="${r2(u)}" cy="${r2(v)}" rx="${r2(a)}" ry="${r2(b)}"${rot ? ` transform="rotate(${rot} ${r2(u)} ${r2(v)})"` : ""}/>`;
+    const line = (x1, y1, x2, y2, cls = "") => `<path class="${cls}" d="M${r2(x1)} ${r2(y1)}L${r2(x2)} ${r2(y2)}"/>`;
+    const w = g.was, c = Math.cos(w.a * RAD) * (w.R + 7), s = Math.sin(w.a * RAD) * (w.R + 7);
+    return `<g class="grid">${el(0, g.face, g.R, g.R, 0, "dash")}${el(0, g.face, g.R, g.b)}${el(0, g.back, g.R, g.b)}${el(0, g.bot, g.A, g.B, 0, "dash")}${el(w.u, w.v, w.R, w.b, w.a)}`
+      + `${line(-g.R - 9, g.face, g.R + 9, g.face)}${line(0, g.face - g.R - 6, 0, w.v + w.b + 8)}${line(-g.R, g.face, -g.R, g.back)}${line(g.R, g.face, g.R, g.back)}${line(w.u - c, w.v - s, w.u + c, w.v + s)}`
+      + `<circle class="pt" cx="0" cy="${r2(g.face)}" r=".9"/><circle class="pt" cx="${r2(w.u)}" cy="${r2(w.v)}" r=".9"/></g>`;
+  }
+
+  const inner = (p, grid) => {
+    const g = geometry(p), t = tracePath(g);
+    return `<g transform="translate(${r2(p.x)} ${r2(p.y)}) rotate(${p.tilt})">${t ? `<path class="body" style="fill:var(--trace)" d="${t}"/>` : ""}${coinPaths(g, p.slit).map((d) => `<path class="body" style="fill:var(--front)" d="${d}"/>`).join("")}${grid ? gridLines(p, g) : ""}</g>`;
+  };
+  /* The one builder. size: px, or null when CSS sizes it. form: "full", "small", or by size. */
+  function mark({ size = null, form, grid = false } = {}) {
+    form = form || (size && size < params.smallBelow ? "small" : "full");
+    return `<svg class="mk" id="mk-${++count}" data-form="${form}" viewBox="0 0 100 100"${size ? ` width="${size}" height="${size}"` : ""} aria-hidden="true">${inner(params[form], grid)}</svg>`;
+  }
+  /* The narrowest place between coin and trace, or between face and edge, in units. */
+  function thinnest(p) {
+    const g = geometry(p), pts = (A, B, v) => Array.from({ length: 721 }, (_, i) => { const t = i / 720 * Math.PI; return [A * Math.cos(t), v + B * Math.sin(t)]; });
+    const near = (a, b) => Math.min(...a.map(([x, y]) => Math.min(...b.map(([u, v]) => Math.hypot(x - u, y - v)))));
+    const gap = near(pts(g.R, g.b, g.back), pts(g.A, g.B, g.back));
+    return p.slit ? Math.min(gap, near(pts(g.R, g.b, g.face), pts(g.R + p.slit, g.b + p.slit, g.face).filter(([u]) => Math.abs(u) <= g.R))) : gap;
+  }
+
+  /* ── The specimen ── */
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+  const lock = () => `<span class="lock">${mark({ form: "full" })}<span class="wm" role="img" aria-label="Cointrace"><span aria-hidden="true">Co<span class="i">ı<span class="dot"></span></span>ntrace</span></span></span>`;
+  $$("[data-lock]").forEach((n) => { n.outerHTML = lock(); });
+  $$("[data-mark]").forEach((n) => { n.innerHTML = mark({ form: n.dataset.mark }); });
+  $$("[data-grid]").forEach((n) => { n.innerHTML = mark({ form: n.dataset.grid, grid: true }); });
+  $("#rungs").innerHTML = [128, 64, 32, 24, 16].map((s) => `<div class="rung${s === 24 ? " small-from" : ""}">${mark({ size: s })}<span class="lb">${s}</span></div>`).join("");
+
+  const X = `<svg class="x" viewBox="0 0 10 10" aria-hidden="true"><path d="M1 1l8 8M9 1L1 9" style="stroke:currentColor;stroke-width:1.4;fill:none"/></svg>`;
+  $("#strips").innerHTML = ["light", "dark"].map((t) => `<div class="strip ${t}"><div class="tab on">${mark({ size: 16 })}<span>Cointrace</span>${X}</div><div class="tab">${mark({ size: 16 })}<span>Cointrace</span>${X}</div><div class="tab big on">${mark({ size: 32 })}<span>Cointrace</span></div></div>`).join("");
+  $("#n16").textContent = `16: gap ${(thinnest(params.small) * .16).toFixed(2)} px`;
+  $("#n32").textContent = `32: slit ${(thinnest(params.full) * .32).toFixed(2)} px`;
+
+  const COINS = [ // name, price, 24h, rim on light, rim on dark: Enamel's own values
+    ["bitcoin", "Bitcoin", "$49,289", "−0.26%", "rgb(226 132 8)", "rgb(254 153 37)"],
+    ["ethereum", "Ethereum", "$1,575", "−0.04%", "rgb(90 117 224)", "rgb(104 132 241)"],
+    ["ripple", "XRP", "$0.8034", "−1.08%", "rgb(68 66 63)", "rgb(130 128 124)"],
+    ["solana", "Solana", "$60.07", "−1.41%", "rgb(144 57 244)", "rgb(157 83 254)"],
+    ["dogecoin", "Dogecoin", "$0.0492", "−1.46%", "rgb(179 150 42)", "rgb(194 165 61)"],
+    ["chainlink", "Chainlink", "$7.80", "−0.59%", "rgb(0 58 235)", "rgb(57 116 255)"],
+    ["cardano", "Cardano", "$0.1272", "−1.86%", "rgb(24 100 202)", "rgb(52 125 230)"],
+    ["litecoin", "Litecoin", "$41.82", "−0.73%", "rgb(124 121 118)", "rgb(139 136 133)"],
+  ];
+  const ic = (d) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const LENS = ic(`<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>`);
+  const STAR = ic(`<path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.3 1.1 6.1-5.4-3-5.4 3 1.1-6.1L3.2 9.600l6.100-.8z"/>`);
+  const SUN = ic(`<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/>`);
+  const MOON = ic(`<path d="M20 14.200A8.500 8.500 0 1 1 9.800 4a6.800 6.800 0 0 0 10.200 10.200z"/>`);
+  $$("[data-ctx]").forEach((n) => {
+    n.innerHTML = `<div class="bar-in">${lock()}<div class="slot">${LENS}Search</div><div class="tools"><span>${STAR}</span><span>${n.classList.contains("late") ? MOON : SUN}</span></div></div>`
+      + `<ul class="tray">${COINS.map(([id, name, price, ch, rl, rd], i) => `<li class="cell${i > 5 ? " more" : ""}"><span class="k" style="--rl:${rl};--rd:${rd}"><span class="cast"></span><span class="side"></span><span class="rim"></span><span class="seat"></span><img src="../assets/${id}.webp" alt="" width="192" height="192"></span><b>${name}</b><i>${price}</i><i>${ch}</i></li>`).join("")}</ul>`;
+  });
+
+  $("#toggle").onclick = () => {
+    const on = $("#build").classList.toggle("shown");
+    $("#toggle").setAttribute("aria-pressed", on);
+    $("#toggle").textContent = on ? "Hide grid" : "Show grid";
+  };
+
+  /* ── The hero: hold, one turn, land on the still form ── */
+  const bezier = (x1, y1, x2, y2) => (x) => {
+    if (x <= 0) return 0; if (x >= 1) return 1;
+    const f = (t, a, b) => 3 * (1 - t) ** 2 * t * a + 3 * (1 - t) * t * t * b + t ** 3;
+    let lo = 0, hi = 1; for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; if (f(m, x1, x2) < x) lo = m; else hi = m; }
+    return f((lo + hi) / 2, y1, y2);
+  };
+  const travel = bezier(.77, 0, .175, 1), settle = bezier(.23, 1, .32, 1);
+  const hero = $("#hero"), calm = matchMedia("(prefers-reduced-motion: reduce)");
+  hero.innerHTML = mark({ size: 200 });
+  const stage = $("svg", hero);
+  function draw(t) { // t: 0 to 1 through the turn; both ends are the still form
+    const p = params.full, k = travel(t);
+    const out = t < motion.drawOut ? 1 - travel(t / motion.drawIn) : settle((t - motion.drawOut) / (1 - motion.drawOut));
+    stage.innerHTML = inner(t <= 0 || t >= 1 ? p : { ...p, turn: p.turn - 360 * (1 - k), lift: p.lift + motion.hop * Math.sin(Math.PI * k), trace: out });
+  }
+  let clock = 0, last = 0, raf = 0;
+  function tick(now) {
+    const was = clock;
+    clock += Math.min(motion.maxStep, Math.max(0, now - last)); last = now;
+    if (clock >= motion.idle + motion.length) { clock = 0; draw(0); }
+    else if (clock > motion.idle) draw((clock - motion.idle) / motion.length);
+    else if (was > motion.idle) draw(0);
+    raf = requestAnimationFrame(tick);
+  }
+  function run() {
+    cancelAnimationFrame(raf); raf = 0;
+    if (calm.matches) { clock = 0; draw(0); return; }
+    if (document.hidden) return;
+    last = performance.now(); raf = requestAnimationFrame(tick);
+  }
+  hero.onclick = () => { if (!calm.matches && clock <= motion.idle) clock = motion.idle; };
+  document.addEventListener("visibilitychange", run);
+  calm.addEventListener("change", run);
+  draw(0); run();
+})();
+</script>
+</body>
+</html>

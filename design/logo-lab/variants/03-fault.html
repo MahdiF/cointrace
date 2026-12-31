@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>03 Fault · Cointrace</title>
+<meta name="theme-color" content="#eae3d6">
+<link rel="icon" href="data:,">
+<!-- Fault. One coin, cut rim to rim by a price line that is never drawn: it is the gap.
+     The front half climbs along the cut; the half it leaves behind is the trace. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* brand */
+    --cyan: #78e9ff;
+    --putty: #eae3d6;
+    --coal: #22211f;
+    --ink-l: #1f1c18;
+    --ink-d: #f5f1ea;
+    --white: #ffffff;
+    --black: #000000;
+
+    /* the light ground (default) */
+    --ground: var(--putty);
+    --ink: var(--ink-l);
+    --ink-2: #5e564b;
+    --line: #d3c8b5;
+    --well: #dcd2c0;
+    --well-wall: #bfb29b;
+    --cast: #cbbfa9;
+    --up: #0a6643;
+
+    /* the mark */
+    --trace: var(--cyan);
+
+    /* browser chrome */
+    --strip-l: #dee1e6;
+    --tab-l: #ffffff;
+    --tab-ink-l: #3c4043;
+    --strip-d: #202124;
+    --tab-d: #35363a;
+    --tab-ink-d: #e8eaed;
+
+    /* home screens */
+    --wall-l: #cfc4b0;
+    --wall-d: #100f0e;
+    --icon-l: #f7f3ea;
+    --icon-d: #2b2926;
+    --icon-round: 22.4%;
+    --icon-mark: 64%;
+
+    /* type */
+    --sans: "Gabarito", "Avenir Next", "Nunito Sans", system-ui, sans-serif;
+    --t-label: 16px;
+    --t-say: clamp(20px, 2vw, 25px);
+    --t-lockup: clamp(50px, 7.1vw, 104px);
+    --w-word: 700;
+
+    /* wordmark, in em of the name */
+    --word-y: .06em;          /* optical shift: replaced by the measured one */
+    --mark: 1.28em;           /* 32px beside 25px */
+    --mark-gap: .32em;
+
+    /* space */
+    --edge: clamp(20px, 4vw, 56px);
+    --gap: clamp(72px, 9vw, 136px);
+    --hit: 44px;
+    --hero: 200px;
+    --plan: min(520px, 100vw - 2 * var(--edge));
+
+    /* motion */
+    --out: cubic-bezier(0.23, 1, 0.32, 1);
+    --press: 160ms;
+  }
+  .dark {
+    --ground: var(--coal);
+    --ink: var(--ink-d);
+    --ink-2: #b3aca1;
+    --line: #35332f;
+    --well: #161514;
+    --well-wall: #0a0a09;
+    --cast: #0e0d0c;
+    --up: #7fdcae;
+    background: var(--ground);
+    color: var(--ink);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--ground); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { margin: 0; overflow-x: clip; color: var(--ink); font: 450 var(--t-label)/1.25 var(--sans); font-variant-numeric: tabular-nums lining-nums; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; padding-bottom: 136px; }
+  h1, h2, p, figure, ul { margin: 0; padding: 0; }
+  button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; touch-action: manipulation; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  .label { color: var(--ink-2); font-size: var(--t-label); line-height: 1.25; }
+  section { margin-top: var(--gap); }
+  .in { padding-inline: var(--edge); }
+
+  /* ── The mark: two flat paths. Its colors come from here, never from itself ── */
+  .mk { display: block; flex: none; overflow: visible; }
+  .mk .front { fill: currentColor; }
+  .mk .trace { fill: var(--trace); }
+  .one { --trace: currentColor; }
+
+  /* ── The name ── */
+  .lock { display: inline-flex; align-items: center; gap: var(--mark-gap); font-weight: var(--w-word); line-height: 1; white-space: nowrap; }
+  .lock .mk { width: var(--mark); height: var(--mark); }
+  .word { display: inline-flex; transform: translateY(var(--word-y)); } /* the middle of the capitals meets the middle of the mark */
+  .word span { display: inline-block; }
+  .word .i { position: relative; }
+  .word .i::after { content: ""; position: absolute; left: 50%; bottom: var(--dot-y); width: var(--dot); height: var(--dot); border-radius: var(--dot-r); background: currentColor; transform: translate(-50%, 50%) rotate(45deg); }
+
+  /* 1 hero */
+  .hero { margin: 0; min-height: min(86svh, 780px); display: grid; place-content: center; justify-items: center; gap: 56px; padding: 72px var(--edge); }
+  .hero .mk { width: var(--hero); height: var(--hero); }
+  .hero p { max-width: 27em; font-size: var(--t-say); line-height: 1.3; text-align: center; text-wrap: balance; }
+
+  /* 2 lockup */
+  .hero + section { margin-top: 0; }
+  .pair { display: grid; margin: 0; }
+  .pair > div { display: grid; place-items: center; padding: clamp(80px, 11vw, 168px) 12px; font-size: var(--t-lockup); }
+  .pair > div:first-child { box-shadow: inset 0 1px 0 var(--line); }
+  @media (min-width: 900px) { .pair { grid-template-columns: 1fr 1fr; } }
+  .notes { display: flex; flex-wrap: wrap; gap: 4px 32px; padding-top: 18px; }
+
+  /* 3 ladder */
+  .ladder { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; max-width: 860px; margin-inline: auto; }
+  .ladder figure { display: grid; justify-items: center; gap: 20px; }
+
+  /* 4 favicons */
+  .strips { display: grid; gap: 0; }
+  .strip { display: flex; align-items: flex-end; gap: 2px; padding: 12px var(--edge) 0; overflow: hidden; background: var(--strip-l); color: var(--tab-ink-l); --mk-ink: var(--ink-l); }
+  .strip.dark { background: var(--strip-d); color: var(--tab-ink-d); --mk-ink: var(--ink-d); }
+  .tab { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 16px 0 14px; border-radius: 10px 10px 0 0; font: 400 14px/1 system-ui, sans-serif; flex: 0 1 236px; min-width: 0; white-space: nowrap; }
+  .tab.on { background: var(--tab-l); }
+  .strip.dark .tab.on { background: var(--tab-d); }
+  .tab .mk { color: var(--mk-ink); }
+  .tab b { font-weight: 400; overflow: hidden; text-overflow: clip; flex: 1; min-width: 0; }
+  .tab svg.x { width: 12px; height: 12px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linecap: round; opacity: .7; }
+  @media (max-width: 699px) { .strip { padding-inline: 12px; } .tab { padding: 0 8px; gap: 8px; } .tab svg.x { display: none; } }
+
+  /* 5 app icons */
+  .homes { display: grid; grid-template-columns: 1fr 1fr; }
+  .home { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 28px clamp(28px, 5vw, 72px); padding: clamp(48px, 6vw, 88px) 12px; }
+  .home.l { background: var(--wall-l); color: var(--ink-l); }
+  .home.d { background: var(--wall-d); color: var(--ink-d); }
+  .home figure { display: grid; justify-items: center; gap: 10px; }
+  .icon { display: grid; place-items: center; width: var(--s); height: var(--s); border-radius: var(--icon-round); }
+  .l .icon { background: var(--icon-l); }
+  .d .icon { background: var(--icon-d); }
+  .icon .mk { width: var(--icon-mark); height: var(--icon-mark); }
+
+  /* 6 reversed */
+  .rev { display: grid; grid-template-columns: repeat(2, 1fr); }
+  .rev figure { display: grid; place-items: center; align-content: center; gap: 28px; padding: 52px 12px 40px; }
+  .rev .mk { width: 112px; height: 112px; }
+  .rev .r1 { background: var(--cyan); color: var(--white); }
+  .rev .r2 { background: var(--ink-l); color: var(--white); }
+  .rev .r3 { background: var(--white); color: var(--black); }
+  .rev .r4 { background: var(--cyan); color: var(--ink-l); }
+  .rev .r1 figcaption { color: var(--ink-l); }
+  @media (min-width: 900px) { .rev { grid-template-columns: repeat(4, 1fr); } }
+
+  /* 7 in context: Enamel's own header and coins */
+  .site { container-type: inline-size; background: var(--ground); color: var(--ink); overflow: hidden; }
+  .bar { display: grid; grid-template: "brand slot tools" 84px / 1fr minmax(220px, 320px) 1fr; align-items: center; max-width: 1440px; margin: 0 auto; padding: 0 var(--e); --e: 32px; }
+  .brand { grid-area: brand; font-size: 25px; }
+  .slot { grid-area: slot; display: flex; align-items: center; gap: 10px; height: 46px; padding-left: 15px; border-radius: 23px; background: var(--well); box-shadow: inset 2px 2px 0 var(--well-wall); color: var(--ink-2); font-size: 17px; font-weight: 500; }
+  .ic { display: block; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tools { grid-area: tools; justify-self: end; display: flex; align-items: center; margin-right: -11px; }
+  .tools span { width: var(--hit); height: var(--hit); display: grid; place-items: center; }
+  .tools time { color: var(--ink-2); font-size: 16px; margin-right: 8px; }
+  .tray { list-style: none; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 30px; max-width: 1440px; margin: 0 auto; padding: 14px var(--e) 48px; --e: 32px; --d: 88px; text-align: center; }
+  .cell { --w: round(calc(var(--d) * .054), 1px); --D: calc(var(--d) + 2 * var(--w)); --o: calc(var(--d) * .068); }
+  .site.wide .cell:nth-child(n+7) { display: none; }
+  .k { position: relative; display: block; width: var(--D); height: var(--D); margin: 0 auto; border-radius: 50%; --rim: var(--rim-l); --hi: color-mix(in oklab, var(--rim) 48%, #fff); --lo: color-mix(in oklab, var(--rim) 66%, #000); --deep: color-mix(in oklab, var(--rim) 42%, #000); }
+  .dark .k { --rim: var(--rim-d); }
+  .k i { position: absolute; inset: 0; border-radius: 50%; }
+  .k .cast { background: var(--cast); transform: translate(var(--o), var(--o)); }
+  .k .side { background: repeating-conic-gradient(var(--deep) 0 1.7deg, var(--lo) 2.1deg 3.6deg, var(--deep) 4deg); transform: translate(calc(var(--d) * .016), calc(var(--d) * .022)); }
+  .k .rim { background: conic-gradient(from 315deg, var(--hi), var(--rim) 55deg, var(--lo) 125deg, var(--rim) 178deg, var(--lo) 225deg, var(--rim) 300deg, var(--hi)); }
+  .k .rim::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: repeating-conic-gradient(color-mix(in srgb, var(--deep) 50%, transparent) 0 1.5deg, transparent 1.9deg 3.6deg, color-mix(in srgb, var(--deep) 50%, transparent) 4deg); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - var(--w) * .46), #000 calc(100% - var(--w) * .46 + .6px)); mask: radial-gradient(closest-side, transparent calc(100% - var(--w) * .46), #000 calc(100% - var(--w) * .46 + .6px)); }
+  .k .seat { inset: calc(var(--w) - max(1px, var(--d) * .011)); background: linear-gradient(135deg, var(--deep) 30%, var(--lo) 70%); }
+  .k img { position: absolute; inset: var(--w); width: var(--d); height: var(--d); border-radius: 50%; display: block; }
+  .cap { display: block; margin-top: calc(var(--o) + 12px); }
+  .cap span { display: block; white-space: nowrap; }
+  .cap .nm { font-size: 18px; font-weight: 650; line-height: 1.2; letter-spacing: -.005em; }
+  .cap .pr { font-size: 18px; line-height: 1.25; }
+  .cap .ch { font-size: 16px; line-height: 1.3; color: var(--ink-2); }
+  .cap .ch svg { display: inline-block; width: .62em; height: .62em; margin-right: .32em; fill: currentColor; vertical-align: .04em; }
+  @container (min-width: 960px) { .tray { --d: 116px; } }
+  @container (min-width: 1160px) { .tray, .bar { --e: 56px; } .tray { --d: 150px; } .cap .nm { font-size: 22px; } .cap .pr { font-size: 21px; } }
+  .phones { display: flex; justify-content: center; gap: clamp(24px, 6vw, 88px); margin-top: clamp(40px, 6vw, 88px); }
+  .phone { width: 390px; max-width: 100%; height: 640px; }
+  .phone .bar { grid-template: "brand tools" 56px "slot slot" 60px / 1fr auto; --e: 14px; padding-bottom: 4px; }
+  .phone .tray { --e: 14px; padding-top: 18px; --d: 88px; }
+  .phone .cell { grid-column: span 2; }
+  .phone .cell:nth-child(-n+2) { grid-column: span 3; --d: 132px; }
+  .phone .cap { margin-top: calc(var(--o) + 9px); }
+  .phone .cap .nm, .phone .cap .pr { font-size: 17px; }
+  .phone .cap .ch { font-size: 15px; }
+  .phone .cell:nth-child(-n+2) :is(.nm, .pr) { font-size: 20px; }
+  @media (min-width: 860px) { .phone { border-radius: 36px; outline: 1px solid var(--line); } }
+  @media (max-width: 859px) { .phones { flex-direction: column; align-items: center; gap: 0; } }
+  @media (max-width: 699px) { .site.wide { display: none; } .phones { margin-top: 0; } .phone { width: 100%; } }
+
+  /* 8 construction */
+  .plan { display: grid; justify-items: center; gap: 36px; }
+  .plan svg { width: var(--plan); height: var(--plan); display: block; overflow: visible; }
+  .plan .guide { fill: none; stroke: var(--ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .plan .lattice { opacity: .2; }
+  .plan .cutline { stroke-dasharray: 5 4; }
+  .plan .node { fill: var(--ground); stroke: var(--ink); stroke-width: 1; vector-effect: non-scaling-stroke; }
+  .plan .guides { opacity: 0; transition: opacity var(--press) var(--out); }
+  .plan .pieces { transition: opacity var(--press) var(--out); }
+  .plan.open .guides { opacity: 1; }
+  .plan.open .pieces { opacity: .42; }
+  .btn { min-height: 48px; padding: 0 24px; border-radius: 24px; background: var(--ink); color: var(--ground); font-size: 17px; font-weight: 600; transition: transform var(--press) var(--out); }
+  .btn:active { transform: scale(.97); }
+
+  @media (prefers-reduced-motion: reduce) { .btn, .plan .guides, .plan .pieces { transition: none; } .btn:active { transform: none; } }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <h1 class="sr">Cointrace</h1>
+  <div id="hero"></div>
+  <p>One price line splits the coin. The front half climbs; the cyan half is the trace it leaves behind.</p>
+</header>
+
+<section aria-label="Lockup">
+  <div class="pair"><div><span class="lock" data-lock></span></div><div class="dark"><span class="lock" data-lock></span></div></div>
+  <div class="in notes"><span class="label">Gabarito 700, drawn dot</span><span class="label" id="track"></span></div>
+</section>
+
+<section class="in" aria-label="Size ladder"><div class="ladder" id="ladder"></div></section>
+
+<section aria-label="Favicon">
+  <div class="strips" id="strips"></div>
+  <div class="in notes" id="gaps"></div>
+</section>
+
+<section aria-label="App icon"><div class="homes" id="homes"></div></section>
+
+<section aria-label="Reversed"><div class="rev one" id="rev"></div></section>
+
+<section aria-label="In context" id="context"></section>
+
+<section class="in" aria-label="Construction">
+  <div class="plan" id="plan"><div id="plan-art"></div><button class="btn" id="toggle" type="button" aria-pressed="false">Show construction</button></div>
+</section>
+
+<script>
+(() => {
+  "use strict";
+
+  /* ── The mark, in a 100 unit box. Points are in coin radii from the coin's center, y down. ── */
+  const params = {
+    smallUpTo: 20,            // rendered px at and below which the small form is used
+    large: {
+      radius: 42.5,           // the coin
+      cut: [                  // the price line, rim to rim; the outer two points lie outside the coin
+        [-1.55, 1.40],        //   from the lower left, a long climb at 45 degrees
+        [0.05, -0.20],        //   the one peak
+        [0.43, 0.18],         //   the one dip, also at 45 degrees
+        [1.45, -1.095],       //   the last climb, steeper, out through the rim
+      ],
+      kerf: 7.5,              // how far the two pieces part, square to the cut
+      slip: 10.6,             // how far the front piece climbs past the trace
+      slipAngle: 45,          // the direction of that climb: the angle of the long climb
+      ease: 2,                // radius on every corner that pokes into the gap
+      nest: 0.1,              // share of the kerf added to the corners it pokes towards
+      rimEase: 1.4,           // easing where the cut meets the rim
+    },
+    small: {                  // redrawn on the 16px grid: every point sits on a whole pixel
+      radius: 47,             // a fuller coin, 7.5px: with the slip it fills the box
+      cut: [[-1.197, 1.064], [0.133, -0.266], [0.532, 0.133], [1.463, -0.798]], // peak and dip 3px apart, all at 45 degrees
+      kerf: 8.8,              // 1.41px at 16
+      slip: 8.84,             // one whole pixel across and one up
+      slipAngle: 45,          // same direction as the large form
+      ease: 0,                // corners stay sharp: easing is only gray at this size
+      nest: 0,                // no rounding in the inner corners
+      rimEase: 0,             // the cut meets the rim at a point
+    },
+  };
+
+  /* The name: extra space after each letter, and the i's dot, in em */
+  const word = {
+    track: -0.012,                                             // every letter
+    after: { C: -0.004, o: 0, "ı": 0, n: 0, t: -0.006, r: -0.016, a: 0, c: 0, e: 0 }, // optical corrections
+    dot: 0.142,                                                // side of the square dot
+    dotY: 0.655,                                               // its center above the baseline
+    dotR: 0.018,                                               // its eased corners
+  };
+
+  /* ── The one builder ── */
+  const NS = "http://www.w3.org/2000/svg";
+  let uid = 0;
+  const f = (v) => +v.toFixed(3), P = (q) => f(q[0]) + " " + f(q[1]);
+  const sv = (tag, at = {}, ...kids) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); n.append(...kids); return n; };
+
+  function geometry(p) {
+    const R = p.radius, line = p.cut.map(([x, y]) => [x * R, y * R]);
+    const rad = p.slipAngle * Math.PI / 180, half = [Math.cos(rad) * p.slip / 2, -Math.sin(rad) * p.slip / 2];
+    const len = (v) => Math.hypot(v[0], v[1]), sub = (a, b) => [a[0] - b[0], a[1] - b[1]];
+    const toward = (a, b, t) => { const d = sub(b, a), l = len(d) || 1; return [a[0] + d[0] * t / l, a[1] + d[1] * t / l]; };
+    const offset = (pts, d) => {
+      const N = pts.slice(1).map((q, i) => { const v = sub(q, pts[i]), l = len(v); return [-v[1] / l, v[0] / l]; });
+      return pts.map((q, i) => { const a = N[Math.max(0, i - 1)], b = N[Math.min(N.length - 1, i)], k = 1 + a[0] * b[0] + a[1] * b[1]; return [q[0] + d * (a[0] + b[0]) / k, q[1] + d * (a[1] + b[1]) / k]; });
+    };
+    const rim = (a, b) => { const d = sub(b, a), A = d[0] ** 2 + d[1] ** 2, B = a[0] * d[0] + a[1] * d[1], C = a[0] ** 2 + a[1] ** 2 - R * R, t = (-B + Math.sqrt(B * B - A * C)) / A; return [a[0] + d[0] * t, a[1] + d[1] * t]; };
+
+    function piece(side) { // -1: above the cut, 1: below it
+      const mv = (q) => [q[0] - side * half[0], q[1] - side * half[1]];
+      const o = offset(line, side * p.kerf / 2), k = o.length, L = rim(o[1], o[0]), E = rim(o[k - 2], o[k - 1]), v = [L, ...o.slice(1, -1), E];
+      let d = "M" + P(mv(toward(L, v[1], p.rimEase)));
+      for (let i = 1; i < v.length - 1; i++) {
+        const b = v[i], u = sub(v[i - 1], b), w = sub(v[i + 1], b), cr = u[0] * w[1] - u[1] * w[0];
+        const th = Math.acos((u[0] * w[0] + u[1] * w[1]) / len(u) / len(w));
+        const pokes = (cr < 0) === (side > 0);
+        const r = p.ease + (pokes ? 0 : p.kerf * p.nest), t = Math.min(r / Math.tan(th / 2), len(u) * .48, len(w) * .48), rr = t * Math.tan(th / 2);
+        d += "L" + P(mv(toward(b, v[i - 1], t))) + (rr > .01 ? `A${f(rr)} ${f(rr)} 0 0 ${cr < 0 ? 1 : 0} ${P(mv(toward(b, v[i + 1], t)))}` : "");
+      }
+      const T = 2 * Math.PI, turn = side * p.rimEase / R, pol = (a) => [R * Math.cos(a), R * Math.sin(a)];
+      const a1 = Math.atan2(E[1], E[0]) + turn, a0 = Math.atan2(L[1], L[0]) - turn, sweep = (((side * (a0 - a1)) % T) + T) % T;
+      return d + `L${P(mv(toward(E, v[v.length - 2], p.rimEase)))}Q${P(mv(E))} ${P(mv(pol(a1)))}A${f(R)} ${f(R)} 0 ${sweep > Math.PI ? 1 : 0} ${side > 0 ? 1 : 0} ${P(mv(pol(a0)))}Q${P(mv(L))} ${P(mv(toward(L, v[1], p.rimEase)))}Z`;
+    }
+    // the true gap on each segment: the kerf, plus whatever the slip opens there
+    const gaps = line.slice(1).map((q, i) => { const v = sub(q, line[i]), l = len(v); return p.kerf + (v[1] * 2 * half[0] - v[0] * 2 * half[1]) / l; });
+    return { front: piece(-1), trace: piece(1), line, half, gaps, R };
+  }
+
+  const formFor = (size) => size <= params.smallUpTo ? params.small : params.large;
+  function mark(size, p = formFor(size)) {
+    const g = geometry(p), id = "fault-" + (++uid);
+    const back = sv("path", { class: "trace", d: g.trace, id: id + "-trace" }), front = sv("path", { class: "front", d: g.front, id: id + "-front" });
+    const svg = sv("svg", { class: "mk", viewBox: "-50 -50 100 100", width: size, height: size, "aria-hidden": "true", focusable: "false" }, back, front);
+    svg.draw = (q) => { const n = geometry(q); back.setAttribute("d", n.trace); front.setAttribute("d", n.front); };
+    return svg;
+  }
+
+  /* ── Page ── */
+  const $ = (s) => document.querySelector(s);
+  const el = (tag, cls, ...kids) => { const n = document.createElement(tag); if (cls) n.className = cls; n.append(...kids); return n; };
+  const fig = (label, ...kids) => { const n = el("figure", "", ...kids); n.append(el("figcaption", "label", label)); return n; };
+
+  function name() {
+    const w = el("span", "word"); w.setAttribute("role", "img"); w.setAttribute("aria-label", "Cointrace");
+    [..."Coıntrace"].forEach((ch, i, all) => {
+      const s = el("span", ch === "ı" ? "i" : "", ch); s.setAttribute("aria-hidden", "true");
+      if (i < all.length - 1) s.style.marginRight = (word.track + word.after[ch]).toFixed(4) + "em";
+      w.append(s);
+    });
+    return w;
+  }
+  const lock = (node) => { node.append(mark(32), name()); return node; };
+  const rootStyle = document.documentElement.style;
+  rootStyle.setProperty("--dot", word.dot + "em"); rootStyle.setProperty("--dot-r", word.dotR + "em");
+
+  // the real cap height, and where the letters' own baseline sits, measured once Gabarito is in
+  function measure() {
+    const c = document.createElement("canvas").getContext("2d"); c.font = `700 1000px ${getComputedStyle(document.body).fontFamily}`;
+    const cap = c.measureText("H").actualBoundingBoxAscent / 1000, m = c.measureText("H");
+    // a line-height 1 box: distance from its bottom edge up to the baseline
+    const below = (1 - (m.fontBoundingBoxAscent + m.fontBoundingBoxDescent) / 1000) / 2 + m.fontBoundingBoxDescent / 1000;
+    rootStyle.setProperty("--word-y", (below + cap / 2 - .5).toFixed(4) + "em");
+    rootStyle.setProperty("--dot-y", (below + word.dotY).toFixed(4) + "em");
+  }
+  measure();
+  document.fonts.load("700 25px Gabarito").then(measure, () => {}); document.fonts.ready.then(measure);
+
+  document.querySelectorAll("[data-lock]").forEach(lock);
+  $("#track").textContent = `Tracked ${String(word.track).replace("-", "−")}em`;
+
+  for (const s of [128, 64, 32, 24, 16]) $("#ladder").append(fig(String(s), mark(s)));
+
+  const x = () => sv("svg", { class: "x", viewBox: "0 0 12 12", "aria-hidden": "true" }, sv("path", { d: "M2 2l8 8M10 2l-8 8" }));
+  for (const t of ["light", "dark"]) {
+    const strip = el("div", "strip " + t);
+    strip.append(el("div", "tab on", mark(16), el("b", "", "Cointrace"), x()), el("div", "tab", mark(16), el("b", "", "Cointrace"), x()), el("div", "tab on", mark(32), el("b", "", "Cointrace"), x()));
+    $("#strips").append(strip);
+  }
+  for (const s of [16, 32]) $("#gaps").append(el("span", "label", `${s}px: gap ${(Math.min(...geometry(formFor(s)).gaps) * s / 100).toFixed(2)}px`));
+
+  for (const t of ["l", "d"]) {
+    const h = el("div", "home " + t);
+    for (const s of [120, 60]) { const i = el("div", "icon", mark(s * .64)); i.style.setProperty("--s", s + "px"); const g = el("figure", "", i, el("figcaption", "", "Cointrace")); h.append(g); }
+    $("#homes").append(h);
+  }
+
+  [["r1", "White on cyan"], ["r2", "White on ink"], ["r3", "Black on white"], ["r4", "Ink on cyan"]].forEach(([c, t]) => { const n = el("figure", c, mark(112)); n.append(el("figcaption", "", t)); $("#rev").append(n); });
+
+  /* In context: Enamel's prices and rim colors, from its own snapshot */
+  const coins = [
+    ["bitcoin", "Bitcoin", "$49,289", "−0.26%", "rgb(226 132 8)", "rgb(254 153 37)"],
+    ["ethereum", "Ethereum", "$1,575", "−0.04%", "rgb(90 117 224)", "rgb(104 132 241)"],
+    ["ripple", "XRP", "$0.8034", "−1.08%", "rgb(68 66 63)", "rgb(130 128 124)"],
+    ["solana", "Solana", "$60.07", "−1.41%", "rgb(144 57 244)", "rgb(157 83 254)"],
+    ["dogecoin", "Dogecoin", "$0.0492", "−1.46%", "rgb(179 150 42)", "rgb(194 165 61)"],
+    ["cardano", "Cardano", "$0.1272", "−1.86%", "rgb(24 100 202)", "rgb(52 125 230)"],
+    ["chainlink", "Chainlink", "$7.80", "−0.59%", "rgb(0 58 235)", "rgb(57 116 255)"],
+    ["litecoin", "Litecoin", "$41.82", "−0.73%", "rgb(124 121 118)", "rgb(139 136 133)"],
+  ];
+  const ic = (d, ...more) => sv("svg", { class: "ic", viewBox: "0 0 24 24", "aria-hidden": "true" }, sv("path", { d }), ...more);
+  function site(cls) {
+    const brand = lock(el("span", "brand lock"));
+    const slot = el("div", "slot", ic("m15.500 15.500 5 5", sv("circle", { cx: 10.5, cy: 10.5, r: 6.5 })), "Search");
+    const sun = ic("M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400", sv("circle", { cx: 12, cy: 12, r: 4 }));
+    const moon = ic("M20 14.200A8.500 8.500 0 1 1 9.800 4a6.800 6.800 0 0 0 10.200 10.200z");
+    const tools = el("div", "tools", el("time", "", "08:53"), el("span", "", ic("M12 3.200l2.700 5.600 6.100.8-4.500 4.300 1.100 6.100-5.400-3-5.400 3 1.100-6.100L3.200 9.600l6.100-.8z")), el("span", "", cls.includes("dark") ? moon : sun));
+    const tray = el("ul", "tray");
+    for (const [id, nm, pr, ch, rl, rd] of coins) {
+      const k = el("span", "k", el("i", "cast"), el("i", "side"), el("i", "rim"), el("i", "seat")), im = el("img");
+      im.src = `../assets/${id}.webp`; im.alt = ""; im.width = im.height = 192; k.append(im);
+      k.style.setProperty("--rim-l", rl); k.style.setProperty("--rim-d", rd);
+      const c = el("span", "ch", sv("svg", { viewBox: "0 0 10 10", "aria-hidden": "true" }, sv("path", { d: "M5 9.200.4 1h9.200z" })), ch);
+      tray.append(el("li", "cell", k, el("span", "cap", el("span", "nm", nm), el("span", "pr", pr), c)));
+    }
+    return el("div", "site " + cls, el("div", "bar", brand, slot, tools), tray);
+  }
+  $("#context").append(site("wide"), site("wide dark"), el("div", "phones", site("phone"), site("phone dark")));
+
+  /* Construction: both coins, the 45 degree lattice, the cut and the slip */
+  {
+    const p = params.large, g = geometry(p), G = sv("g", { class: "guides" }), add = (tag, cls, at) => G.append(sv(tag, { class: "guide " + cls, ...at }));
+    const step = p.radius * (p.cut[2][0] - p.cut[1][0]), [px, py] = g.line[1];
+    for (let i = -8; i <= 8; i++) for (const s of [1, -1]) { // lines through the peak and the dip
+      const c = (py - s * px) + i * 2 * step, pts = [];
+      for (const X of [-50, 50]) { const y = s * X + c; if (Math.abs(y) <= 50) pts.push([X, y]); }
+      for (const Y of [-50, 50]) { const xx = (Y - c) / s; if (Math.abs(xx) < 50) pts.push([xx, Y]); }
+      if (pts.length > 1) add("path", "lattice", { d: `M${P(pts[0])}L${P(pts[1])}` });
+    }
+    add("rect", "lattice", { x: -50, y: -50, width: 100, height: 100 });
+    for (const s of [1, -1]) add("circle", "", { cx: f(s * g.half[0]), cy: f(s * g.half[1]), r: g.R });
+    const clip = (a, b) => { const t = Math.min(1, (50 - Math.abs(a[0])) / Math.abs(b[0] - a[0]), (50 - Math.abs(a[1])) / Math.abs(b[1] - a[1])); return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]; };
+    add("path", "cutline", { d: "M" + [clip(g.line[1], g.line[0]), g.line[1], g.line[2], clip(g.line[2], g.line[3])].map(P).join("L") });
+    const edge = -g.R * Math.SQRT1_2, slip = [1, -1].map((s) => [edge + s * g.half[0], edge + s * g.half[1]]); // the slip, on the coins' shared tangent
+    add("path", "", { d: `M${P(slip[0])}L${P(slip[1])}` });
+    for (const q of [...slip, g.line[1], g.line[2]]) G.append(sv("circle", { class: "node", cx: f(q[0]), cy: f(q[1]), r: 1 }));
+    const m = mark(520); m.classList.remove("mk"); m.removeAttribute("width"); m.removeAttribute("height");
+    m.style.setProperty("color", "inherit");
+    const pieces = sv("g", { class: "pieces mk" }, ...m.childNodes); m.append(pieces, G);
+    $("#plan-art").append(m);
+    const b = $("#toggle");
+    b.onclick = () => { const on = $("#plan").classList.toggle("open"); b.setAttribute("aria-pressed", on); b.textContent = on ? "Hide construction" : "Show construction"; };
+    if (location.hash === "#construction") b.click();
+  }
+
+  /* ── Hero motion: the coin closes, then the front half climbs off its trace ── */
+  const hero = mark(200); $("#hero").append(hero);
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const bezier = (x1, y1, x2, y2) => (x) => {
+    const at = (a, b, t) => 3 * a * t * (1 - t) ** 2 + 3 * b * t * t * (1 - t) + t ** 3;
+    let lo = 0, hi = 1; for (let i = 0; i < 24; i++) { const m = (lo + hi) / 2; at(x1, x2, m) < x ? lo = m : hi = m; }
+    return at(y1, y2, (lo + hi) / 2);
+  };
+  const travel = bezier(0.77, 0, 0.175, 1), settle = bezier(0.23, 1, 0.32, 1);
+  const IDLE = 4000, CLOSE = 560, OPEN = 840, MAX_STEP = 50;
+  const L = params.large;
+  let posed = -1;
+  function pose(o) { // 1 is the designed still form, 0 is the whole coin
+    if (o === posed) return; posed = o;
+    hero.draw(o >= 1 ? L : { ...L, kerf: L.kerf * o, slip: L.slip * o, ease: L.ease * o, rimEase: L.rimEase * o });
+  }
+  let clock = 0, last = 0, raf = 0;
+  function frame(now) {
+    clock = (clock + Math.min(MAX_STEP, Math.max(0, now - last))) % (IDLE + CLOSE + OPEN); last = now;
+    const t = clock - IDLE;
+    pose(t < 0 ? 1 : t < CLOSE ? 1 - travel(t / CLOSE) : settle((t - CLOSE) / OPEN));
+    raf = requestAnimationFrame(frame);
+  }
+  function play() {
+    cancelAnimationFrame(raf);
+    if (document.hidden || calm.matches) { if (calm.matches) { clock = 0; pose(1); } return; }
+    last = performance.now(); raf = requestAnimationFrame(frame);
+  }
+  pose(1); play();
+  document.addEventListener("visibilitychange", play);
+  calm.addEventListener("change", play);
+})();
+</script>
+</body>
+</html>

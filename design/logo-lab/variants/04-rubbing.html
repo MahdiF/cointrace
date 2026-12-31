@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cointrace: Rubbing</title>
+<!-- Rubbing. A child's pencil rubbing of a coin: a few fat back-and-forth strokes, and the coin shows
+     only where they cross it. No outline is ever drawn. In one color the coin is what the strokes leave out. -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gabarito:wght@400..800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    /* color */
+    --cyan: #78e9ff;
+    --putty: #eae3d6;
+    --ink: #1f1c18;
+    --ink-2: #5e564b;
+    --night: #22211f;
+    --cream: #f5f1ea;
+    --cream-2: #b3aca1;
+    --hair: #d3c8b5;
+    --hair-night: #3a3834;
+    --white: #fff;
+    --black: #000;
+    --near-black: #121110;
+    --strip-l: #dfe1e5;
+    --tab-l: #fff;
+    --strip-d: #1f2023;
+    --tab-d: #37383c;
+    --tab-l-text: #3c3f43;
+    --tab-d-text: #e3e4e8;
+    --home-l: #cdbfa6;
+    --home-d: #0c0b0b;
+    --guide: #c2410c;
+
+    /* type */
+    --sans: "Gabarito", "Avenir Next", "Nunito Sans", system-ui, sans-serif;
+    --t-label: 15px;
+    --t-line: 21px;
+    --t-tab: 13px;
+    --t-app: 13px;
+
+    /* space */
+    --edge: 20px;
+    --sect: 72px;
+    --max: 1328px;
+    --hit: 44px;
+    --pill: 150px;
+
+    /* motion */
+    --out: cubic-bezier(0.23, 1, 0.32, 1);
+    --press: 160ms;
+    --fast: 200ms;
+  }
+  @media (min-width: 760px) { :root { --edge: 56px; --sect: 120px; --t-line: 24px; } }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { background: var(--putty); -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { margin: 0; overflow-x: clip; color: var(--ink); font: 450 var(--t-label)/1.3 var(--sans); -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; padding-bottom: var(--pill); }
+  svg { display: block; flex: none; }
+  svg text { font-family: var(--sans); }
+  p, h1, h2, ul { margin: 0; padding: 0; }
+  .in { width: min(100%, calc(var(--max) + 2 * var(--edge))); margin-inline: auto; padding-inline: var(--edge); }
+  section { padding-top: var(--sect); }
+  h2 { font-size: var(--t-label); font-weight: 500; color: var(--ink-2); line-height: 1.2; margin-bottom: 22px; }
+  .on-light { background: var(--putty); color: var(--ink); --sub: var(--ink-2); }
+  .on-dark { background: var(--night); color: var(--cream); --sub: var(--cream-2); }
+  .note { color: var(--sub, var(--ink-2)); font-variant-numeric: tabular-nums; }
+
+  /* 1 hero */
+  .hero { padding: 0 var(--edge); min-height: min(760px, 86svh); display: grid; grid-template-rows: 1fr auto; justify-items: center; align-items: center; }
+  .hero-mark { padding-top: 40px; }
+  .hero p { font-size: var(--t-line); line-height: 1.35; font-weight: 450; max-width: 25em; text-align: center; text-wrap: balance; padding-bottom: 12px; }
+
+  /* 2 lockup */
+  .pair { display: grid; border-block: 1px solid var(--hair); }
+  .pair > div { display: grid; place-items: center; padding: 84px 20px; overflow: hidden; }
+  .pair svg { max-width: 100%; height: auto; }
+  @media (min-width: 900px) { .pair { grid-template-columns: 1fr 1fr; } .pair > div { padding: 150px 40px; } }
+
+  /* 3 ladder */
+  .ladder { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; max-width: 760px; }
+  .ladder li, .forms li { list-style: none; display: grid; justify-items: center; gap: 18px; }
+  .forms { display: grid; grid-template-columns: repeat(3, 1fr); max-width: 760px; margin-top: 60px; padding-top: 40px; border-top: 1px solid var(--hair); }
+  .forms li { justify-items: start; }
+  .forms svg { width: clamp(84px, 13vw, 128px); height: auto; }
+  @media (max-width: 480px) { .ladder { gap: 4px; } }
+  @media (min-width: 1100px) {
+    .sizes { display: grid; grid-template-columns: 1fr 1fr; gap: 88px; align-items: end; }
+    .forms { margin: 0; padding: 0; border: 0; }
+  }
+
+  /* 4 favicon */
+  .strips { display: grid; gap: 16px; }
+  .strip { display: flex; align-items: flex-end; gap: 4px; height: 60px; padding: 0 12px; border-radius: 10px; overflow: hidden; }
+  .strip.light { background: var(--strip-l); color: var(--tab-l-text); --tab: var(--tab-l); --mark: var(--ink); }
+  .strip.dark { background: var(--strip-d); color: var(--tab-d-text); --tab: var(--tab-d); --mark: var(--cream); }
+  .tab { display: flex; align-items: center; gap: 8px; height: 48px; padding: 0 14px; border-radius: 10px 10px 0 0; font: 400 var(--t-tab)/1 system-ui, sans-serif; white-space: nowrap; }
+  .tab.now { background: var(--tab); }
+  .tab span { width: 82px; }
+  .tab i { display: block; color: var(--mark); }
+  .zoom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-top: 16px; }
+  .zoom div { border-radius: 10px; display: flex; justify-content: center; align-items: center; gap: 24px; padding: 24px 0; }
+  .zoom canvas { width: 64px; height: 64px; image-rendering: pixelated; } /* whole multiples of 16 and 32 only */
+  @media (min-width: 760px) { .zoom canvas { width: 128px; height: 128px; } }
+  .zoom .zl { background: var(--tab-l); } .zoom .zd { background: var(--tab-d); }
+  .read { display: flex; flex-wrap: wrap; gap: 6px 28px; margin-top: 18px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+  @media (min-width: 900px) { .strips { grid-template-columns: 1fr 1fr; } }
+
+  /* 5 app icon */
+  .homes { display: grid; gap: 16px; }
+  .home { display: flex; align-items: flex-end; justify-content: center; gap: 48px; padding: 56px 20px 40px; border-radius: 20px; }
+  .home.l { background: var(--home-l); color: var(--ink); } .home.d { background: var(--home-d); color: var(--cream); }
+  .app { display: grid; justify-items: center; gap: 10px; font: 400 var(--t-app)/1 system-ui, sans-serif; }
+  .tile { width: var(--s); height: var(--s); border-radius: calc(var(--s) * .225); display: grid; place-items: center; }
+  @media (min-width: 900px) { .homes { grid-template-columns: 1fr 1fr; } }
+
+  /* 6 reversed */
+  .rev { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .rev li { list-style: none; }
+  .rev .sw { aspect-ratio: 1; border-radius: 20px; display: grid; place-items: center; margin-bottom: 12px; }
+  .rev svg { width: 60%; height: auto; }
+  .c1 { background: var(--cyan); color: var(--white); } .c2 { background: var(--near-black); color: var(--white); }
+  .c3 { background: var(--white); color: var(--black); } .c4 { background: var(--cyan); color: var(--ink); }
+  @media (min-width: 900px) { .rev { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+  /* 7 in context: Enamel's own values */
+  .ctx {
+    --ground: #eae3d6; --e-ink: #1f1c18; --e-ink-2: #5e564b; --quiet: #857b6d; --cast: #cbbfa9; --well: #dcd2c0; --well-wall: #bfb29b; --up: #0a6643;
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .7' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .18 0 0 0 .5 -.17'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='.34'/%3E%3C/svg%3E");
+    background: var(--grain), var(--ground); color: var(--e-ink); overflow: hidden; font-variant-numeric: tabular-nums lining-nums;
+  }
+  .ctx.night {
+    --ground: #22211f; --e-ink: #f5f1ea; --e-ink-2: #b3aca1; --quiet: #857f76; --cast: #0e0d0c; --well: #161514; --well-wall: #0a0a09; --up: #7fdcae;
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9 .7' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .6 -.2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E");
+  }
+  .bar-in { display: grid; align-items: center; }
+  .brand { grid-area: brand; }
+  .slot { grid-area: slot; display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 15px; border-radius: 23px; background: var(--well); box-shadow: inset 2px 2px 0 var(--well-wall); color: var(--e-ink-2); font-size: 17px; font-weight: 500; }
+  .tools { grid-area: tools; display: flex; align-items: center; margin-right: -11px; }
+  .tools time { color: var(--e-ink-2); font-size: 16px; margin-right: 8px; }
+  .tools span { width: var(--hit); height: var(--hit); display: grid; place-items: center; }
+  .ic { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .tray { list-style: none; display: grid; }
+  .desk { border-block: 1px solid var(--hair); }
+  .desk.night { border: 0; }
+  .desk .bar-in { grid-template: "brand slot tools" 84px / 1fr minmax(220px, 320px) 1fr; }
+  .desk .tools { justify-self: end; }
+  .desk .tray { grid-template-columns: repeat(6, minmax(0, 1fr)); padding-block: 14px 48px; }
+  .desk .cell { --d: 150px; --t-name: 22px; --t-price: 21px; --t-change: 16px; }
+  @media (max-width: 1159px) { .desk .cell { --d: 104px; --t-name: 18px; --t-price: 18px; } }
+  @media (max-width: 859px) { .desk { display: none; } }
+  .phones { display: flex; flex-wrap: wrap; justify-content: center; gap: 40px; padding-top: 48px; }
+  .phone { width: 390px; max-width: 100%; height: 640px; border-radius: 36px; padding: 10px 14px 0; box-shadow: 0 0 0 1px var(--hair); }
+  .phone.night { box-shadow: none; }
+  .phone .bar-in { grid-template: "brand tools" 56px "slot slot" 60px / 1fr auto; }
+  .phone .tray { grid-template-columns: repeat(6, minmax(0, 1fr)); row-gap: 30px; padding-top: 22px; }
+  .phone .cell { grid-column: span 2; --d: 88px; --t-name: 17px; --t-price: 17px; --t-change: 15px; }
+  .phone .cell:nth-child(-n+2) { grid-column: span 3; --d: 132px; --t-name: 20px; --t-price: 20px; }
+  @media (max-width: 859px) { .phones { padding-top: 0; } }
+  @media (max-width: 439px) { .phones { gap: 0; margin-inline: calc(-1 * var(--edge)); } .phone { border-radius: 0; } }
+  .cell { --w: round(calc(var(--d) * .054), 1px); --D: calc(var(--d) + 2 * var(--w)); --o: calc(var(--d) * .068); text-align: center; }
+  .cap { display: block; margin-top: calc(var(--o) + 11px); }
+  .cap > span { display: block; white-space: nowrap; }
+  .nm { font-size: var(--t-name); font-weight: 650; line-height: 1.12; letter-spacing: -.005em; padding-bottom: 2px; }
+  .pr { font-size: var(--t-price); line-height: 1.25; }
+  .ch { font-size: var(--t-change); line-height: 1.3; color: var(--e-ink-2); }
+  .ch svg { display: inline-block; width: .62em; height: .62em; margin-right: .32em; fill: currentColor; vertical-align: .04em; }
+  .k { position: relative; display: block; width: var(--D); height: var(--D); margin: 0 auto; border-radius: 50%; --rim: var(--rim-l); --hi: color-mix(in oklab, var(--rim) 48%, #fff); --lo: color-mix(in oklab, var(--rim) 66%, #000); --deep: color-mix(in oklab, var(--rim) 42%, #000); }
+  .night .k { --rim: var(--rim-d); }
+  .trace, .body, .side, .rim, .rim::after, .seat { position: absolute; inset: 0; border-radius: 50%; }
+  .trace { background: var(--cast); transform: translate(var(--o), var(--o)); }
+  .fav .trace { background: var(--cyan); }
+  .side { background: repeating-conic-gradient(var(--deep) 0 1.7deg, var(--lo) 2.1deg 3.6deg, var(--deep) 4deg); transform: translate(calc(var(--d) * .016), calc(var(--d) * .022)); }
+  .rim { background: conic-gradient(from 315deg, var(--hi), var(--rim) 55deg, var(--lo) 125deg, var(--rim) 178deg, var(--lo) 225deg, var(--rim) 300deg, var(--hi)); }
+  .rim::after { content: ""; background: repeating-conic-gradient(color-mix(in srgb, var(--deep) 50%, transparent) 0 1.5deg, transparent 1.9deg 3.6deg, color-mix(in srgb, var(--deep) 50%, transparent) 4deg);
+    -webkit-mask: radial-gradient(closest-side, transparent calc(100% - var(--w) * .46), #000 calc(100% - var(--w) * .46 + .6px)); mask: radial-gradient(closest-side, transparent calc(100% - var(--w) * .46), #000 calc(100% - var(--w) * .46 + .6px)); }
+  .seat { inset: calc(var(--w) - max(1px, var(--d) * .011)); background: linear-gradient(135deg, var(--deep) 30%, var(--lo) 70%); }
+  .face { position: absolute; inset: var(--w); width: var(--d); height: var(--d); border-radius: 50%; display: block; }
+
+  /* 8 construction */
+  .build { display: grid; justify-items: center; gap: 28px; }
+  .build > div { width: min(100%, 520px); }
+  .build svg { width: 100%; height: auto; }
+  .guides { opacity: 0; transition: opacity var(--fast) var(--out); }
+  .show .guides { opacity: 1; }
+  .show .solid { opacity: .3; }
+  .solid { transition: opacity var(--fast) var(--out); }
+  .btn { min-height: var(--hit); padding: 0 22px; border: 0; border-radius: 22px; background: var(--ink); color: var(--putty); font: 600 16px/1 var(--sans); cursor: pointer; touch-action: manipulation; transition: transform var(--press) var(--out); }
+  .btn:active { transform: scale(.97); }
+  .btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { .btn, .guides, .solid { transition: none; } .btn:active { transform: none; } }
+</style>
+</head>
+<body>
+
+<section class="hero" style="padding-top:0" aria-label="Mark">
+  <div class="hero-mark" id="hero"></div>
+  <p>Rub a pencil over paper and the coin beneath appears. Five strokes, one change of color, no circle drawn.</p>
+</section>
+
+<section aria-label="Lockup">
+  <div class="pair"><div class="on-light" data-lockup="big"></div><div class="on-dark" data-lockup="big"></div></div>
+  <div class="in read" id="spacing"></div>
+</section>
+
+<section class="in">
+  <h2>Sizes</h2>
+  <div class="sizes"><ul class="ladder" id="ladder"></ul><ul class="forms" id="forms"></ul></div>
+</section>
+
+<section class="in">
+  <h2>Favicon</h2>
+  <div class="strips" id="strips"></div>
+  <div class="zoom" id="zoom"><div class="zl"></div><div class="zd"></div></div>
+  <div class="read" id="read"></div>
+</section>
+
+<section class="in">
+  <h2>App icon</h2>
+  <div class="homes" id="homes"></div>
+</section>
+
+<section class="in">
+  <h2>One color</h2>
+  <ul class="rev" id="rev"></ul>
+</section>
+
+<section>
+  <div class="in"><h2>In Enamel</h2></div>
+  <div id="desks"></div>
+  <div class="in"><div class="phones" id="phones"></div></div>
+</section>
+
+<section class="in">
+  <h2>Construction</h2>
+  <div class="build" id="build"><div></div><button class="btn" id="grid" type="button" aria-pressed="false">Show grid</button></div>
+</section>
+
+<script>
+(() => {
+"use strict";
+
+/* ═══ PARAMS: the whole mark. Units: the mark sits in a 112 × 112 box, 0,0 at its center. ═══ */
+const params = {
+  box: 112,          // side of the square the mark is drawn in
+  angle: 41,         // degrees the strokes climb: a right hand rubbing from the elbow
+  cyan: "#78e9ff",   // what the strokes turn into where they cross the coin
+  seam: 0.5,         // ink runs this far under the cyan, so no hairline shows between them
+  forms: {
+    display: {       // 48px and up
+      from: 48,      // smallest size this form is used at, px
+      bar: 14,       // stroke weight
+      gap: 5,        // space between stroke axes, less one stroke weight
+      coin: { r: 26, x: -1, y: 0 },  // the coin under the paper: radius and center, in stroke space. It spans three strokes exactly
+      shift: [-3, -0.6], // centers the drawing in its box
+      strokes: [     // [left tip, right tip, tilt in degrees]; tilt flips with each pass of the hand
+        [-28, 30, 2], [-43, 46, -2], [-54, 38, 2], [-40, 55, -2], [-32, 26, 2],
+      ],
+    },
+    header: {        // 28 to 47px: four fatter strokes, calmer tilt, wider gaps
+      from: 28,      // below this its gaps would fall under 1.4px
+      bar: 18,       // stroke weight
+      gap: 6.4,      // space between strokes
+      coin: { r: 26.5, x: 0, y: 6 }, // sits low, so it bites well into the last stroke
+      shift: [-0.5, -0.2],           // centers the drawing in its box
+      strokes: [ // [left tip, right tip, tilt]
+        [-34, 32, 0.8], [-46, 48, -0.6], [-54, 40, 0.6], [-32, 36, -0.8],
+      ],
+    },
+    tab: {           // under 28px: three strokes, dead parallel
+      from: 0,       // down to the smallest favicon
+      bar: 24,       // stroke weight: 3.4px at 16px
+      gap: 9.8,      // space between strokes: 1.4px at 16px
+      coin: { r: 31, x: 0, y: 0 },   // takes 1.3px of each outer stroke at 16px
+      shift: [0, 0], // already centered
+      strokes: [ // [left tip, right tip, tilt]
+        [-30, 39, 0], [-62, 62, 0], [-39, 30, 0],
+      ],
+    },
+  },
+  word: {
+    text: "Cointrace", // one word, capital C
+    weight: 600,     // Gabarito weight before softening
+    soften: 0.026,   // em: a round-joined outline that rounds every corner like a stroke end
+    track: 0.014,   // em between all letters
+    kern: { 1: -0.008, 4: 0.002, 6: 0.004, 7: 0.004 }, // em added before letter n, by eye
+    ratio: 25 / 32,  // type size per mark size: Enamel's own header
+    space: 0.21,     // mark to C, as a share of mark size
+  },
+  rub: {             // hero motion
+    idle: 4000,      // ms at rest between passes
+    stroke: 280,     // ms per stroke: five make 1.4s
+    ghost: 0.12,     // opacity of the old rubbing under the new one
+    fade: 160,       // ms for the old rubbing to dim
+  },
+};
+
+/* ═══ BUILDER: every mark on this page comes from here ═══ */
+const SVG = 'xmlns="http://www.w3.org/2000/svg"';
+let uid = 0;
+const formFor = (px) => Object.entries(params.forms).find(([, f]) => px >= f.from)[0];
+const strokePath = (a, b, w) => { const h = w / 2; return `M${a + h} ${-h}H${b - h}A${h} ${h} 0 0 1 ${b - h} ${h}H${a + h}A${h} ${h} 0 0 1 ${a + h} ${-h}Z`; };
+const axisY = (f, i) => (i - (f.strokes.length - 1) / 2) * (f.bar + f.gap);
+/* The part of stroke i that the pencil has reached at time t of the pass (0 to n). Even strokes go right, odd ones come back. */
+function reached(f, i, t, ease) {
+  const [a, b] = f.strokes[i], k = Math.min(1, Math.max(0, t - i));
+  if (k <= 0) return "";
+  const len = f.bar + (b - a - f.bar) * ease(k);
+  return i % 2 ? strokePath(b - len, b, f.bar) : strokePath(a, a + len, f.bar);
+}
+/* mode "two": ink and cyan. mode "one": a single color, the coin is what the strokes leave out. */
+function markBody(name, mode) {
+  const f = params.forms[name], id = "rub" + ++uid, { r, x, y } = f.coin;
+  const disc = (q) => `M${x - q} ${y}a${q} ${q} 0 1 0 ${2 * q} 0a${q} ${q} 0 1 0 ${-2 * q} 0Z`;
+  const strokes = f.strokes.map(([a, b, tilt], i) => `<path data-i="${i}" transform="translate(0 ${axisY(f, i)}) rotate(${tilt})" d="${strokePath(a, b, f.bar)}"/>`).join("");
+  const out = r - (mode === "two" ? params.seam : 0);
+  return `<g transform="translate(${f.shift}) rotate(${-params.angle})"><clipPath id="${id}o"><path clip-rule="evenodd" d="M-99-99H99V99H-99Z${disc(out)}"/></clipPath><g style="fill:currentColor" clip-path="url(#${id}o)">${strokes}</g>`
+    + (mode === "two" ? `<clipPath id="${id}i"><path d="${disc(r)}"/></clipPath><g style="fill:${params.cyan}" clip-path="url(#${id}i)">${strokes}</g>` : "") + "</g>";
+}
+function mark(px, { form = formFor(px), mode = "two", color = "" } = {}) {
+  const b = params.box;
+  return `<svg ${SVG} width="${px}" height="${px}" viewBox="${-b / 2} ${-b / 2} ${b} ${b}" aria-hidden="true"${color ? ` style="color:${color}"` : ""}>${markBody(form, mode)}</svg>`;
+}
+/* The narrowest space between two strokes, measured on the drawing. */
+function thinnest(name, px) {
+  const f = params.forms[name], rad = Math.PI / 180, h = f.bar / 2;
+  const seg = f.strokes.map(([a, b, t], i) => [a + h, b - h].map((x) => [x * Math.cos(t * rad), axisY(f, i) + x * Math.sin(t * rad)]));
+  const dist = ([x, y], [[ax, ay], [bx, by]]) => { const dx = bx - ax, dy = by - ay, k = Math.min(1, Math.max(0, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy))); return Math.hypot(x - ax - k * dx, y - ay - k * dy); };
+  let g = f.bar;
+  for (let i = 1; i < seg.length; i++) for (const [p, q] of [[seg[i - 1], seg[i]], [seg[i], seg[i - 1]]]) for (const e of p) g = Math.min(g, dist(e, q) - f.bar);
+  return g * px / params.box;
+}
+
+/* ═══ WORDMARK and LOCKUP ═══ */
+const cx = document.createElement("canvas").getContext("2d");
+function lockup(px) {
+  const w = params.word, size = px * w.ratio;
+  cx.font = `${w.weight} 200px Gabarito, "Avenir Next", system-ui, sans-serif`;
+  const cap = cx.measureText("I").actualBoundingBoxAscent / 200 * size, base = px / 2 + cap / 2;
+  let x = px * (1 + w.space), glyphs = "";
+  [...w.text].forEach((c, i) => {
+    x += (w.kern[i] || 0) * size;
+    glyphs += `<tspan x="${x.toFixed(3)}">${c}</tspan>`;
+    const next = w.text[i + 1] || "";
+    x += (cx.measureText(c + next).width - cx.measureText(next).width) / 200 * size + w.track * size;
+  });
+  const W = Math.ceil(x + size * .03), b = params.box;
+  return `<svg ${SVG} width="${W}" height="${px}" viewBox="0 0 ${W} ${px}" role="img" aria-label="Cointrace"><svg width="${px}" height="${px}" viewBox="${-b / 2} ${-b / 2} ${b} ${b}">${markBody(formFor(px), "two")}</svg>`
+    + `<text y="${base.toFixed(3)}" style="font-size:${size}px;font-weight:${w.weight};fill:currentColor;stroke:currentColor;stroke-width:${w.soften * size}px;stroke-linejoin:round">${glyphs}</text></svg>`;
+}
+
+/* ═══ THE SHEET ═══ */
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+$("#hero").innerHTML = mark(224);
+$("#ladder").innerHTML = [128, 64, 32, 24, 16].map((s) => `<li>${mark(s)}<span class="note">${s}</span></li>`).join("");
+$("#forms").innerHTML = [["display", "48 and up"], ["header", "28 to 47"], ["tab", "Under 28"]].map(([f, t]) => `<li>${mark(128, { form: f })}<span class="note">${t}</span></li>`).join("");
+
+$("#strips").innerHTML = ["light", "dark"].map((s) => `<div class="strip ${s}"><div class="tab now"><i>${mark(16)}</i><span>Cointrace</span></div><div class="tab"><i>${mark(16)}</i></div><div class="tab now"><i>${mark(32)}</i></div></div>`).join("");
+[[".zl", "--ink"], [".zd", "--cream"]].forEach(([sel, ink]) => [16, 32].forEach((s) => {
+  const c = document.createElement("canvas"), im = new Image();
+  c.width = c.height = s; $("#zoom " + sel).append(c);
+  im.onload = () => c.getContext("2d").drawImage(im, 0, 0, s, s);
+  im.src = "data:image/svg+xml," + encodeURIComponent(mark(s, { color: css(ink) }));
+}));
+$("#read").innerHTML = `<span>16px gap: ${thinnest("tab", 16).toFixed(2)}px</span><span>32px gap: ${thinnest("header", 32).toFixed(2)}px</span>`;
+
+$("#spacing").innerHTML = `<span>Gabarito ${params.word.weight}, corners rounded</span><span>Tracking +${params.word.track}em</span><span>Mark gap ${params.word.space} mark</span>`;
+
+$("#homes").innerHTML = [["l", "on-light"], ["d", "on-dark"]].map(([h, g]) => `<div class="home ${h}">${[120, 60].map((s) => `<div class="app"><div class="tile ${g}" style="--s:${s}px">${mark(s * .75, { form: s > 80 ? "display" : "header" })}</div>Cointrace</div>`).join("")}</div>`).join("");
+$("#rev").innerHTML = [["c1", "White on cyan"], ["c2", "White on near-black"], ["c3", "Black on white"], ["c4", "Ink on cyan"]].map(([c, t]) => `<li><div class="sw ${c}">${mark(180, { mode: "one" })}</div><span class="note">${t}</span></li>`).join("");
+
+const IC = {
+  find: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/>',
+  star: '<path d="M12 3.2l2.7 5.6 6.1.8-4.500 4.300 1.100 6.100-5.400-3-5.400 3 1.100-6.100L3.200 9.600l6.100-.8z"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M18.700 5.300l-1.400 1.400M6.700 17.300l-1.400 1.400"/>',
+  moon: '<path d="M20 14.200A8.500 8.500 0 1 1 9.800 4a6.800 6.800 0 0 0 10.200 10.200z"/>',
+};
+const ic = (n) => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${IC[n]}</svg>`;
+const COINS = [ // name, file, price, day, rim light, rim dark: Enamel's own snapshot
+  ["Bitcoin", "bitcoin", "$49,289", "0.26", "226 132 8", "254 153 37"], ["Ethereum", "ethereum", "$1,574.86", "0.04", "90 117 224", "104 132 241"],
+  ["XRP", "ripple", "$0.8034", "1.08", "68 66 63", "130 128 124"], ["Solana", "solana", "$60.07", "1.41", "144 57 244", "157 83 254"],
+  ["Dogecoin", "dogecoin", "$0.0492", "1.46", "179 150 42", "194 165 61"], ["Chainlink", "chainlink", "$7.80", "0.59", "0 58 235", "57 116 255"],
+  ["Cardano", "cardano", "$0.1272", "1.86", "24 100 202", "52 125 230"], ["Litecoin", "litecoin", "$41.82", "0.73", "124 121 118", "139 136 133"],
+];
+const coin = ([n, f, p, d, l, k], i) => `<li class="cell"><span class="k${i === 3 ? " fav" : ""}" style="--rim-l:rgb(${l});--rim-d:rgb(${k})"><span class="trace"></span><span class="body"><span class="side"></span><span class="rim"></span><span class="seat"></span><img class="face" src="../assets/${f}.webp" alt="" width="192" height="192"></span></span>`
+  + `<span class="cap"><span class="nm">${n}</span><span class="pr">${p}</span><span class="ch"><svg viewBox="0 0 10 10" aria-hidden="true"><path d="M5 9.200.4 1h9.200z"/></svg>−${d}%</span></span></li>`;
+const header = (night) => `<div class="bar-in"><div class="brand" data-lockup="head"></div><div class="slot">${ic("find")}Search</div><div class="tools"><time>16:53</time><span>${ic("star")}</span><span>${ic(night ? "moon" : "sun")}</span></div></div>`;
+$("#desks").innerHTML = ["", "night"].map((t) => `<div class="ctx desk ${t}"><div class="in">${header(t)}<ul class="tray">${COINS.slice(0, 6).map(coin).join("")}</ul></div></div>`).join("");
+$("#phones").innerHTML = ["", "night"].map((t) => `<div class="ctx phone ${t}">${header(t)}<ul class="tray">${COINS.map(coin).join("")}</ul></div>`).join("");
+
+/* Lockups wait for Gabarito's real metrics, with a first draw before it lands. */
+const drawLockups = () => $$("[data-lockup]").forEach((n) => { n.innerHTML = lockup(n.dataset.lockup === "big" ? (innerWidth < 480 ? 68 : innerWidth < 1200 ? 96 : 120) : 32); });
+/* A favicon always sits on whole pixels, so its specimen does too. */
+const snap = () => { const n = $("#strips"); n.style.paddingTop = 0; const y = n.getBoundingClientRect().top + scrollY; n.style.paddingTop = Math.ceil(y) - y + "px"; };
+drawLockups(); snap();
+document.fonts.load(`${params.word.weight} 100px Gabarito`, params.word.text).then(() => { drawLockups(); snap(); }).catch(() => {});
+let wide = innerWidth;
+addEventListener("resize", () => { if (innerWidth !== wide) { wide = innerWidth; drawLockups(); } snap(); });
+
+/* Construction: the coin that is never drawn, each stroke's axis and its two end circles */
+(() => {
+  const f = params.forms.display, h = f.bar / 2, b = params.box, m = 10, { r, x, y } = f.coin;
+  const line = 'vector-effect="non-scaling-stroke"';
+  const g = f.strokes.map(([p, q, t], i) => `<g transform="translate(0 ${axisY(f, i)}) rotate(${t})"><path ${line} d="M-70 0H70"/><circle ${line} cx="${p + h}" r="${h}"/><circle ${line} cx="${q - h}" r="${h}"/></g>`).join("");
+  $("#build > div").innerHTML = `<svg viewBox="${-b / 2 - m} ${-b / 2 - m} ${b + 2 * m} ${b + 2 * m}" role="img" aria-label="Construction"><g class="solid">${markBody("display", "two")}</g>`
+    + `<g class="guides" style="fill:none;stroke:var(--guide);stroke-width:1px"><rect ${line} x="${-b / 2}" y="${-b / 2}" width="${b}" height="${b}"/><g transform="translate(${f.shift}) rotate(${-params.angle})">${g}<circle ${line} cx="${x}" cy="${y}" r="${r}"/><path ${line} d="M${x - 3} ${y}h6M${x} ${y - 3}v6"/></g></g></svg>`;
+  $("#grid").onclick = (e) => {
+    const on = $("#build").classList.toggle("show");
+    e.currentTarget.setAttribute("aria-pressed", on);
+    e.currentTarget.textContent = on ? "Hide grid" : "Show grid";
+  };
+})();
+
+/* ═══ HERO MOTION: one back-and-forth pass of the pencil, then rest ═══ */
+(() => {
+  const calm = matchMedia("(prefers-reduced-motion: reduce)"), f = params.forms.display, n = f.strokes.length, R = params.rub;
+  const svg = $("#hero svg"), live = $$("path[data-i]", svg);
+  const ghost = svg.firstElementChild.cloneNode(true); // the old rubbing, faint, while the new one goes over it
+  $$("clipPath", ghost).forEach((c) => c.remove()); // it reuses the live mark's clips
+  svg.prepend(ghost); ghost.style.opacity = 0;
+  const bez = (x1, y1, x2, y2) => (x) => { let lo = 0, hi = 1, t = x; for (let i = 0; i < 22; i++) { const v = 3 * (1 - t) ** 2 * t * x1 + 3 * (1 - t) * t * t * x2 + t ** 3; v < x ? lo = t : hi = t; t = (lo + hi) / 2; } return 3 * (1 - t) ** 2 * t * y1 + 3 * (1 - t) * t * t * y2 + t ** 3; };
+  const travel = bez(0.77, 0, 0.175, 1);
+  const paint = (t) => live.forEach((p) => p.setAttribute("d", reached(f, +p.dataset.i, t, travel)));
+  let clock = 0, last = 0, raf = 0;
+  const pass = n * R.stroke;
+  function frame(now) {
+    clock += Math.min(50, now - (last || now)); last = now;
+    if (clock >= R.idle) {
+      const t = clock - R.idle;
+      paint(t / R.stroke);
+      ghost.style.opacity = t >= pass ? 0 : R.ghost + (1 - R.ghost) * Math.max(0, 1 - t / R.fade);
+      if (t >= pass) { paint(n); clock = 0; }
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  const run = () => { cancelAnimationFrame(raf); last = 0; if (document.hidden || calm.matches) { clock = 0; paint(n); ghost.style.opacity = 0; } else raf = requestAnimationFrame(frame); };
+  document.addEventListener("visibilitychange", run); calm.addEventListener("change", run);
+  paint(n); run();
+})();
+})();
+</script>
+</body>
+</html>
