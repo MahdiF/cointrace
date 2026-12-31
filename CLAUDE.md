@@ -22,7 +22,7 @@ The design is **Enamel**: every coin is a physical disc, its real logo as the fa
 numbers. Explored in `design/recognition-lab/` (variant 1); `design/` never ships.
 
 ```
-index.html            - Markup, theme set before paint, Google Analytics
+index.html            - Markup, theme set before paint
 js/habibi.js          - All logic: prices, coins, search, stars, the flip
 js/coins.js           - Generated: which coins have a prepared face, and each one's brand color
 images/coins/*.webp   - Generated: round 192px logo faces for the top 250
@@ -58,4 +58,4 @@ box (static files behind Caddy). `git push` does not deploy.
 ## External Services
 
 - **CoinGecko API v3** - prices (no key; rate limited; the footer credit is required)
-- **Google Analytics** - configured in index.html
+- No analytics: the old Google tag (dead since 2023) was removed on 2026-12-31
